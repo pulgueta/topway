@@ -71,7 +71,7 @@ A profile made before Topway 0.2 has no App Groups. Before the first release wit
 1. Turn on **App Groups** for the identifier `com.pulgueta.topway`.
 2. Edit the profile `Topway Developer ID`, then **Save** and **Download** it again.
 3. Update `DEVELOPER_ID_PROFILE_BASE64` with the new profile, and copy it to the profiles folder of Xcode (below).
-4. After the release, install the update over the earlier version and make sure that Topway is still signed in.
+4. Before you push the tag, test the upgrade on your Mac. Make a notarized build that changes no appcast, `scripts/release-direct.sh --skip-appcast v0.2`. Install `build/release/Topway-0.2.dmg` over a signed-in Topway 0.1.1, open Topway and make sure that it is still signed in. If it shows the start screen, do not push the tag.
 
 The widget extension `com.pulgueta.topway.widget` needs no profile. It has only the sandbox and the App Group, and macOS 15 and later let an extension open the container of an App Group that starts with its Team ID. The widget does not use the Keychain. The script gives the profile only to the app.
 
