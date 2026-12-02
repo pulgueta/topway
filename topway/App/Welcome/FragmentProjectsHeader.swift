@@ -1,13 +1,11 @@
 import SwiftUI
 
-/// A copy of `ProjectsHeader` for the copies of the app in the welcome window.
-/// `ProjectsHeader` reads `AppState`, and the welcome window must not make one, because
-/// `AppState.init` changes the Keychain and `UserDefaults`. This copy has the same parts.
-/// When you change `ProjectsHeader`, change this copy too.
+/// A copy of `ProjectsHeader` as the start screen shows it, with no **Refresh**, for the copy
+/// of the start screen in the welcome window. `ProjectsHeader` reads `AppState`, and the
+/// welcome window must not make one, because `AppState.init` changes the Keychain and
+/// `UserDefaults`. This copy has the same parts. When you change `ProjectsHeader`, change this
+/// copy too.
 struct FragmentProjectsHeader: View {
-    /// `false` on the start screen, where the projects header shows no **Refresh**.
-    let showsRefresh: Bool
-
     var body: some View {
         GlassEffectContainer(spacing: Layout.controlSpacing) {
             HStack(spacing: Layout.controlSpacing) {
@@ -20,11 +18,6 @@ struct FragmentProjectsHeader: View {
                 .font(.headline)
 
                 Spacer(minLength: Layout.controlSpacing)
-
-                if showsRefresh {
-                    Button("Refresh", systemImage: "arrow.clockwise") {}
-                        .buttonStyle(.glass)
-                }
 
                 SettingsButton()
             }

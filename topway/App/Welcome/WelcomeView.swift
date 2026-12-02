@@ -14,11 +14,6 @@ struct WelcomeView: View {
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page: WelcomePage
-    /// The data of the copies of the app, when it is ready before the window shows (the
-    /// previews).
-    @Environment(\.welcomeSample) private var readySample
-    /// The data of the copies of the app that the window reads. `nil` until it is read.
-    @State private var loadedSample: WelcomeSample?
     /// The pages get the keyboard focus, so the arrow keys work also when Full Keyboard
     /// Access is off.
     @FocusState private var isPagesFocused: Bool
@@ -64,11 +59,6 @@ struct WelcomeView: View {
             // Topway is an accessory app, so the window can open behind other windows.
             NSApp.activate()
         }
-        .task {
-            // The sample data is in memory, so it is ready almost at once.
-            guard readySample == nil else { return }
-            loadedSample = await WelcomeSample.load()
-        }
     }
 
     /// All texts are in the stack, so the bottom bar stays at the same position. Only the
@@ -96,13 +86,11 @@ struct WelcomeView: View {
         WelcomeStageShape(cut: WelcomeLayout.stageCut)
             .fill(WelcomePalette.stage)
             .overlay(alignment: .topLeading) {
-                if let sample = readySample ?? loadedSample {
-                    WelcomeFragment(page: page, sample: sample)
-                        .id(page)
-                        .transition(.opacity)
-                        .padding(.leading, WelcomeLayout.stageInset)
-                        .padding(.top, WelcomeLayout.stageInset)
-                }
+                WelcomeFragment(page: page)
+                    .id(page)
+                    .transition(.opacity)
+                    .padding(.leading, WelcomeLayout.stageInset)
+                    .padding(.top, WelcomeLayout.stageInset)
             }
             .clipShape(WelcomeStageShape(cut: WelcomeLayout.stageCut))
             .animation(.screenChange, value: page)
@@ -136,18 +124,18 @@ struct WelcomeView: View {
     }
 }
 
-#Preview("1 Welcome", traits: .modifier(WelcomeSamplePreview())) {
+#Preview("1 Welcome") {
     WelcomeView()
 }
 
-#Preview("2 Health", traits: .modifier(WelcomeSamplePreview())) {
+#Preview("2 Health") {
     WelcomeView(page: .health)
 }
 
-#Preview("3 Actions", traits: .modifier(WelcomeSamplePreview())) {
+#Preview("3 Actions") {
     WelcomeView(page: .actions)
 }
 
-#Preview("4 Start", traits: .modifier(WelcomeSamplePreview())) {
+#Preview("4 Start") {
     WelcomeView(page: .start)
 }
