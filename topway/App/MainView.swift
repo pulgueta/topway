@@ -1,8 +1,8 @@
 import SwiftUI
 import TopwayCore
 
-/// The root of the menu bar window. It holds the navigation, the sample data banner and
-/// the confirmation dialog. `DESIGN.md` gives the layout rules.
+/// The root of the menu bar window. It holds the navigation, the incident banner and the
+/// confirmation dialog. `DESIGN.md` gives the layout rules.
 struct MainView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -10,11 +10,6 @@ struct MainView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // On every screen, so no sample item looks like a Railway item.
-            if appState.isSampleMode {
-                SampleDataBanner { appState.exitSampleMode() }
-            }
-
             // No animation, so the banner needs no Reduce Motion rule.
             if let incident = appState.visibleIncident {
                 IncidentBanner(
@@ -112,8 +107,8 @@ struct MainView: View {
             onConfirm: { appState.runPendingConfirmation() },
             onCancel: { appState.cancelConfirmation() }
         )
-        // Runs again when sample mode starts or ends, to load the projects of the new source.
-        .task(id: appState.isSampleMode) {
+        // Runs each time the window opens, to load the projects when the list is empty.
+        .task {
             if appState.isConfigured && appState.projects.isEmpty {
                 await appState.loadProjects()
             }
@@ -121,10 +116,6 @@ struct MainView: View {
         // Runs each time the window opens. A project load does not always run then.
         .task {
             await appState.refreshIncident()
-        }
-        // Screens of the earlier data source show items that the new source does not have.
-        .onChange(of: appState.isSampleMode) {
-            destination = .main
         }
         // With no sign-in or no workspace, only the start screen or the workspace list is
         // correct.

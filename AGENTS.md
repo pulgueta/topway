@@ -40,7 +40,7 @@ Commits use `type(scope): brief description`, with no body. The types are `feat`
 ## OAuth client ID
 
 - Put `RAILWAY_OAUTH_CLIENT_ID = <id>` in `Config/OAuth.local.xcconfig`, which Git ignores. **Never commit `Config/OAuth.local.xcconfig` or a client ID**, and never put the ID in `Config/OAuth.xcconfig` (committed, with an empty value). [README.md](README.md#build-from-source) tells how to make a Native OAuth app.
-- With no value (CI, a build from source), the app builds and offers only sample data. To build with no client ID while the local file exists, add `RAILWAY_OAUTH_CLIENT_ID=` to the `xcodebuild` command.
+- With no value (CI, a build from source), the app builds, but **Sign in with Railway** is not available. The start screen links to [docs/own-your-build.md](docs/own-your-build.md). To build with no client ID while the local file exists, add `RAILWAY_OAUTH_CLIENT_ID=` to the `xcodebuild` command.
 - `Config/OAuth.xcconfig` includes the local file and is the base configuration of the app target. `topway/Info.plist` has `RailwayOAuthClientID = $(RAILWAY_OAUTH_CLIENT_ID)`. It merges with the generated Info.plist, and it is a membership exception of the synchronized folder.
 - `RailwayOAuth.clientID(fromInfoValue:)` gives `nil` for an empty or not expanded value. Then `AppState.canSignIn` is `false`, and Topway does not read the saved sign-in.
 
@@ -111,7 +111,7 @@ The direct build is a Developer ID app in a notarized DMG. Users download it fro
 
 [ARCHITECTURE.md](ARCHITECTURE.md#failed-loads-and-a-rejected-token) tells how Topway finds a rejected token.
 
-- A rejected token offers **Sign in again** and **Try with sample data**, and no retry. **Refresh** in the projects header is hidden, and **Refresh Projects** (Command-R) is not available.
+- A rejected token offers only **Sign in again**, and no retry. **Refresh** in the projects header is hidden, and **Refresh Projects** (Command-R) is not available.
 - A failed **Sign in again** shows its message on the open screen, because the start screen does not show while the earlier sign-in stays. The message goes in `signInAgainError`, so the rejected state stays. A new `errorMessage` removes it.
 - A "Not Authorized" answer to the spend request means no billing access, which Railway gives only to workspace admins. `AppState.fetchSpend` shows `Spend.failureMessage`, does not set `isTokenRejected` and does not refresh the token (`withAccessToken(retryingRejected: false)`).
 
@@ -119,7 +119,7 @@ The direct build is a Developer ID app in a notarized DMG. Users download it fro
 
 - **User input always goes in GraphQL `variables`, never in the query text.** This prevents injection and escaping errors. `execute(query:variables:)` takes text values, and `execute(query:json:)` takes an input object or a `null`.
 - `AppState` turns each thrown `RailwayError` into `errorMessage` and never throws to a view. A cancelled request is `RailwayError.cancelled` and shows no message.
-- A new `AppState` action goes in an extension file, such as `AppState+DeploymentActions.swift`, and calls `run` or `runAction`, which report each failure in the same way. A new operation of `RailwayClient` or `SampleDataSource` also goes in an extension file.
+- A new `AppState` action goes in an extension file, such as `AppState+DeploymentActions.swift`, and calls `run` or `runAction`, which report each failure in the same way. A new operation of `RailwayClient` also goes in an extension file.
 - Use `environments.serviceInstances.latestDeployment`. Railway marks `Service.serviceInstances` as deprecated.
 - Railway keeps sending soft-deleted projects with `deletedAt` set. `Workspace.projectList` and `Project.environmentList` filter them out.
 - The public API cannot create a project, so **New project** opens the Railway dashboard.
@@ -166,7 +166,7 @@ Use `GlassConfirmationDialog` through `destructiveConfirmation(...)`. **Never us
 
 - Auto-refresh is one cancellable `Task` loop in `AppState`. A change of the setting or the interval restarts it.
 - `initializeAutoRefresh()` runs from the `.task` of `MenuBarLabel`, so the refresh starts at launch, not when the popover opens. It also loads the projects one time.
-- Set `alertSnapshot = nil` when the data source or the workspace changes. A `nil` snapshot gives no alerts.
+- Set `alertSnapshot = nil` when the sign-in or the workspace changes. A `nil` snapshot gives no alerts.
 - The notification center keeps a weak reference to `NotificationPresenter`, so `TopwayApp` keeps it.
 - Settings asks for notification permission only when the user turns alerts on. `LaunchAtLoginToggle` reads the system state of `SMAppService.mainApp` and keeps no copy.
 

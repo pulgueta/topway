@@ -4,9 +4,9 @@ import TopwayCore
 
 struct SessionGenerationTests {
     @Test(
-        "A new sign-in, a sign-out and sample mode make the results of earlier requests stale",
+        "A new sign-in and a sign-out make the results of earlier requests stale",
         arguments: [
-            SessionGeneration.Event.signInStarted, .signedOut, .sampleModeStarted,
+            SessionGeneration.Event.signInStarted, .signedOut,
         ])
     func staleAfterEvent(event: SessionGeneration.Event) {
         var current = SessionGeneration()
@@ -50,9 +50,9 @@ struct SessionGenerationTests {
     }
 
     @Test(
-        "After a sign-out, a new sign-in or sample mode, a late rejection gets no retry",
+        "After a sign-out or a new sign-in, a late rejection gets no retry",
         arguments: [
-            SessionGeneration.Event.signInStarted, .signedOut, .sampleModeStarted,
+            SessionGeneration.Event.signInStarted, .signedOut,
         ])
     func noRetryInLaterSession(event: SessionGeneration.Event) {
         var current = SessionGeneration()
@@ -90,7 +90,7 @@ struct SessionGenerationTests {
     @Test(
         "A stale refresh failure must not end a newer session",
         arguments: [
-            SessionGeneration.Event.signInStarted, .signedOut, .sampleModeStarted,
+            SessionGeneration.Event.signInStarted, .signedOut,
         ])
     func staleRefreshKeepsNewerSession(event: SessionGeneration.Event) {
         var current = SessionGeneration()

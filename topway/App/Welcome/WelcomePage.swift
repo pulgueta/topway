@@ -33,7 +33,7 @@ enum WelcomePage: Int, CaseIterable, Identifiable {
         case .actions:
             "Restart and redeploy services, edit variables and read live logs. Before a risky change, Topway asks you to confirm and tells you when the deployment is ready."
         case .start:
-            "Click the Topway icon at the top right of the screen. Then select **Sign in with Railway** or **Try with sample data**."
+            "Click the Topway icon at the top right of the screen. Then select **Sign in with Railway**."
         }
     }
 

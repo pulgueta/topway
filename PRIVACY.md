@@ -50,11 +50,9 @@ The App Store build connects only to the Railway API (`backboard.railway.com`), 
 
 The [Railway privacy policy](https://railway.com/legal/privacy) applies to the data that Railway keeps.
 
-In sample mode, Topway does not connect to Railway, and it does not use or save a sign-in. The incident banner then shows a sample incident.
-
 ### Updates of the direct build
 
-The App Store build gets its updates from the App Store and does none of this. The direct build uses Sparkle to find and install updates, also in sample mode.
+The App Store build gets its updates from the App Store and does none of this. The direct build uses Sparkle to find and install updates.
 
 - At the second launch, Sparkle asks you if Topway can check for updates automatically. To change your choice, or to check now, go to **Settings > Updates**.
 - To check, Topway gets the list of versions from `https://topway.pulgueta.com/appcast.xml`. The request contains the name and the version of Topway and of Sparkle, in the `User-Agent` header, for example `Topway/0.2 Sparkle/2.10.1`. It contains no token and no data about you, your workspaces or your projects.
@@ -74,7 +72,7 @@ If you turn on alerts, Topway makes the notifications on your Mac. They do not g
 
 ## Problem reports
 
-In **Settings > Help**, **Report a problem** and **Report a crash** open an issue form on GitHub in your browser. The link contains only the Topway version, the macOS version, the Mac model, the architecture, and whether you are signed in to Railway or use sample data.
+In **Settings > Help**, **Report a problem** and **Report a crash** open an issue form on GitHub in your browser. The link contains only the Topway version, the macOS version, the Mac model, the architecture, and whether you are signed in to Railway.
 
 - Topway sends nothing by itself. GitHub gets the report only when you send the form, and you can change or remove each detail first.
 - Issues on GitHub are public. Do not include a token, your Workspace ID or the values of your variables.

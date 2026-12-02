@@ -20,8 +20,6 @@ struct StartFragment: View {
                     } actions: {
                         Button("Sign in with Railway") {}
                             .buttonStyle(.glassProminent)
-                        Button("Try with sample data") {}
-                            .buttonStyle(.bordered)
                     }
                 } top: {
                     FragmentProjectsHeader()

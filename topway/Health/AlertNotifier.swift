@@ -5,15 +5,12 @@ import UserNotifications
 /// Shows a local notification for each health alert.
 enum AlertNotifier {
     /// Shows nothing if the user did not give notification permission.
-    static func send(_ alerts: [HealthAlert], isSampleMode: Bool) async throws {
+    static func send(_ alerts: [HealthAlert]) async throws {
         let center = UNUserNotificationCenter.current()
         guard await center.notificationSettings().authorizationStatus == .authorized else { return }
         for alert in alerts {
             let content = UNMutableNotificationContent()
             content.title = title(for: alert.kind)
-            if isSampleMode {
-                content.subtitle = "Sample data"
-            }
             let service = alert.service
             content.body =
                 "\(service.serviceName) in \(service.environmentName) of \(service.projectName)"

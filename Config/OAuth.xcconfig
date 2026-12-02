@@ -1,8 +1,7 @@
 // Sign in with Railway.
 //
 // The client ID of a Railway OAuth app of the type Native (Public). It goes into the
-// Info.plist key RailwayOAuthClientID. With an empty value, the build offers only
-// sample data.
+// Info.plist key RailwayOAuthClientID. With an empty value, the build cannot sign in.
 //
 // Put your own value in Config/OAuth.local.xcconfig, which git ignores:
 //

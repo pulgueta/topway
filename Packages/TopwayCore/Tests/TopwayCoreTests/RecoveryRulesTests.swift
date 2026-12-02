@@ -3,27 +3,18 @@ import Testing
 import TopwayCore
 
 struct RecoveryRulesTests {
-    @Test("A rejected token offers Sign in again first, then sample data, and no retry")
+    @Test("A rejected token offers only Sign in again, and no retry")
     func rejectedToken() {
-        let actions = RecoveryRules.actions(isTokenRejected: true, isSampleMode: false)
+        let actions = RecoveryRules.actions(isTokenRejected: true)
 
-        #expect(actions == [.signIn, .useSampleData])
+        #expect(actions == [.signIn])
     }
 
     @Test("Other failures offer a retry first, then Settings")
     func otherFailure() {
-        let actions = RecoveryRules.actions(isTokenRejected: false, isSampleMode: false)
+        let actions = RecoveryRules.actions(isTokenRejected: false)
 
         #expect(actions == [.retry, .openSettings])
-    }
-
-    @Test(
-        "Sample mode offers only a retry, because it has no token and no settings to change",
-        arguments: [true, false])
-    func sampleMode(isTokenRejected: Bool) {
-        let actions = RecoveryRules.actions(isTokenRejected: isTokenRejected, isSampleMode: true)
-
-        #expect(actions == [.retry])
     }
 
     @Test("Only the unauthorized error means that Railway rejected the token")

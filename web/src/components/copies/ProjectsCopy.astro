@@ -2,8 +2,8 @@
 import "../../styles/app-copy.css";
 import Icon from "../Icon.astro";
 
-// A copy of the projects list in sample mode. The projects and the services are the sample
-// data of the app (SampleDataSource+Seed.swift), so the copy shows no data of a real account.
+// A copy of the projects list. The projects and the services are invented, so the copy shows
+// no data of a real account.
 const projects = [
   { name: "storefront", services: ["web", "api", "worker", "postgres", "redis"] },
   { name: "analytics", services: ["dashboard", "ingest", "postgres"] },
@@ -12,10 +12,6 @@ const projects = [
 ---
 
 <div class="app-window">
-  <div class="app-banner">
-    <span class="app-banner-label"><Icon name="testTube" />Sample data</span>
-    <span class="app-bordered">Exit sample data</span>
-  </div>
   <div class="app-bar">
     <span class="app-title"><Icon name="train" />Topway</span>
     <span class="app-glass"><Icon name="arrowClockwise" />Refresh</span>

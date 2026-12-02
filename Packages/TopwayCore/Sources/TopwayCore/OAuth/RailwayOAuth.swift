@@ -33,7 +33,7 @@ public enum RailwayOAuth {
     public static let clientIDInfoKey = "RailwayOAuthClientID"
 
     /// The client ID from the Info.plist value, or `nil` when the build has none. Then
-    /// Topway offers only sample data.
+    /// Topway cannot sign in.
     public static func clientID(fromInfoValue value: Any?) -> String? {
         guard let text = value as? String else { return nil }
         let clientID = text.trimmingCharacters(in: .whitespacesAndNewlines)

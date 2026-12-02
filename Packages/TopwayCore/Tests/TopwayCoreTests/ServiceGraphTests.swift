@@ -127,23 +127,4 @@ struct ServiceGraphTests {
                 "worker uses the shared variables in LOG.",
             ])
     }
-
-    @Test("The sample project has links, a shared link and a link to a missing service")
-    func sample() async throws {
-        let source = SampleDataSource()
-        let project = try #require(
-            await source.fetchProjects(workspaceId: "", token: "").first { $0.id == "storefront" })
-        let services = project.serviceList(in: "storefront-production")
-        let variables = await source.fetchProjectVariables(
-            projectId: project.id, environmentId: "storefront-production",
-            serviceIds: services.map(\.id), token: "")
-
-        let graph = ServiceGraph(services: services, variables: variables)
-
-        #expect(graph.nodes.contains(.shared))
-        #expect(
-            graph.uses(.service(id: "storefront-worker")).map(\.to).contains(
-                .missingService(name: "billing")))
-        #expect(graph.usedBy(.service(id: "storefront-postgres")).count == 2)
-    }
 }

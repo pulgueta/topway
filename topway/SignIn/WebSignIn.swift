@@ -56,7 +56,7 @@ final class WebSignIn: NSObject, ASWebAuthenticationPresentationContextProviding
         }
     }
 
-    /// Closes the sign-in window, for example after a sign-out or a selection of sample data.
+    /// Closes the sign-in window, for example after a sign-out.
     func cancel() {
         session?.cancel()
         finish(.failure(OAuthError.cancelled))

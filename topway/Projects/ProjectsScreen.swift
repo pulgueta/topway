@@ -100,17 +100,13 @@ struct ProjectsScreen: View {
             Label("No projects", systemImage: "folder")
         } description: {
             Text(
-                appState.isSampleMode
-                    ? "You deleted all sample projects. To get them back, exit sample data and start it again."
-                    : "This workspace has no projects. Select New project to create one on Railway, or select a different workspace in Settings."
+                "This workspace has no projects. Select New project to create one on Railway, or select a different workspace in Settings."
             )
         } actions: {
-            if !appState.isSampleMode {
-                Button("Open Settings") {
-                    openAppSettings(fallback: openSettings)
-                }
-                .buttonStyle(.bordered)
+            Button("Open Settings") {
+                openAppSettings(fallback: openSettings)
             }
+            .buttonStyle(.bordered)
         }
     }
 
@@ -123,7 +119,7 @@ struct ProjectsScreen: View {
             }
         } actions: {
             // Railway has no public API to create a project, so this opens the dashboard.
-            if appState.isConfigured && !appState.isSampleMode {
+            if appState.isConfigured {
                 Button("New project", systemImage: "arrow.up.forward") {
                     openRailwayDashboard()
                 }

@@ -3,7 +3,6 @@ import TopwayCore
 
 /// One action on the error screen. The first action of the screen is the primary button.
 struct RecoveryButton: View {
-    @Environment(AppState.self) private var appState
     @Environment(\.openSettings) private var openSettings
 
     let action: RecoveryAction
@@ -27,9 +26,6 @@ struct RecoveryButton: View {
             Button("Open Settings") { openAppSettings(fallback: openSettings) }
         case .signIn:
             SignInButton(title: "Sign in again")
-        case .useSampleData:
-            Button("Try with sample data") { appState.enterSampleMode() }
-                .help("Show sample projects. Topway does not connect to Railway.")
         }
     }
 }

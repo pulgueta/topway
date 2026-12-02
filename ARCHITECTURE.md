@@ -19,7 +19,6 @@ The app imports the core. The core never imports the app.
 | `API` | `RailwayDataSource`, `RailwayClient`, `RailwayError`, the GraphQL types and the WebSocket client (`GraphQLWebSocket`, `GraphQLSubscription`). |
 | `API/Responses` | Internal types that decode Railway responses. |
 | `Models` | `Project`, `Service`, `Deployment` and the other types that the app uses. |
-| `Sample` | `SampleDataSource` and its start data. |
 | `OAuth` | Sign in with Railway: `PKCE`, `AuthorizationRequest`, `AuthorizationCallback`, `RailwayOAuthClient`, `OAuthTokens`, `WorkspaceChoice` and `SessionGeneration`. |
 | `Storage` | `KeychainStore`, which keeps the tokens in the data protection keychain, and `KeychainMigration`, which moves the sign-in of earlier builds from the file-based keychain one time. |
 | `Health` | `HealthSummary`, `Health`, `AlertSnapshot`, `HealthAlert` and `AlertKind`. |
@@ -36,7 +35,7 @@ Each folder has the name of a feature.
 
 | Folder | Contents |
 |---|---|
-| `App` | The entry point, `AppState` and its extensions, `MainView`, navigation, `StartView`, `SampleDataBanner` and `IncidentBanner`. |
+| `App` | The entry point, `AppState` and its extensions, `MainView`, navigation, `StartView` and `IncidentBanner`. |
 | `App/Welcome` | The welcome window. See [Welcome window](#welcome-window). |
 | `Health` | `MenuBarLabel`, `AlertNotifier` and `NotificationPresenter`. |
 | `Projects` | The projects screen, its top bar, the project rows and the project **Manage** menu. |
@@ -76,7 +75,7 @@ Follow [DESIGN.md](DESIGN.md) when you add or change a screen.
 
 ## Data flow
 
-1. A view calls a method on `AppState`, which calls its data source: `RailwayClient`, or `SampleDataSource` in sample mode.
+1. A view calls a method on `AppState`, which calls `RailwayClient` through the `RailwayDataSource` protocol.
 2. `RailwayClient` sends a GraphQL request. All user input goes in `variables`. Never put user input in the query text.
 3. The data source returns a value or throws a `RailwayError`.
 4. `AppState` updates its properties. Most write methods then call `loadProjects()`. When an action fails, `AppState` sets `errorMessage`, and `ErrorBanner` or `ErrorStateView` shows it.
@@ -89,34 +88,23 @@ Sign in with Railway is the only way to connect. Topway is a Railway OAuth app o
 2. `AuthorizationCallback.code(in:state:)` checks the callback. `RailwayOAuthClient.exchange` sends the code, the client ID and the PKCE verifier. Topway saves `OAuthTokens` as one item in the data protection keychain. The item belongs to the access group of the app ID, so the App Store build and the Developer ID build share it. At launch, `AppState` moves the item of earlier builds from the file-based keychain one time (`KeychainMigration`).
 3. `AppState.loadAccount()` reads the name, the email and the shared workspaces. `WorkspaceChoice` selects the saved workspace or the only one. With several, the projects screen shows the workspace list.
 4. `AppState.withAccessToken` gives each request a token. It refreshes the token 5 minutes before it expires, and one time after a "Not Authorized" answer. Only one refresh runs at a time.
-5. `SessionGeneration` changes on a new sign-in, a sign-out and sample mode, but not on a refresh. A late answer from an earlier generation changes nothing, and a sign-out or sample data closes the sign-in window.
+5. `SessionGeneration` changes on a new sign-in and a sign-out, but not on a refresh. A late answer from an earlier generation changes nothing, and a sign-out closes the sign-in window.
 
-The client ID comes from the build (see [AGENTS.md](AGENTS.md#oauth-client-id)). With no value, the start screen offers only sample data. At launch, `AppState` removes the API token of earlier builds and does not use it.
+The client ID comes from the build (see [AGENTS.md](AGENTS.md#oauth-client-id)). With no value, **Sign in with Railway** is not available, and the start screen links to [docs/own-your-build.md](docs/own-your-build.md). At launch, `AppState` removes the API token of earlier builds and does not use it.
 
 ## Failed loads and a rejected token
 
-`ErrorStateView` shows a failed load. Its buttons come from `RecoveryRules.actions(isTokenRejected:isSampleMode:)`, through `AppState.recoveryActions`:
+`ErrorStateView` shows a failed load. Its buttons come from `RecoveryRules.actions(isTokenRejected:)`, through `AppState.recoveryActions`:
 
 | State | Buttons |
 |---|---|
-| Railway did not accept the token | **Sign in again** and **Try with sample data**. No retry, because the same token fails again. |
+| Railway did not accept the token | **Sign in again**. No retry, because the same token fails again. |
 | Other failures | **Try again** and **Open Settings**. |
-| Sample mode | **Try again**. |
 
 - Railway answers a request with a bad token with status 200 and the GraphQL error "Not Authorized". `RailwayError.init(graphQLErrors:)` makes `unauthorized` from that message, for HTTP requests and for the socket. An HTTP 401 also gives `unauthorized`, and `RailwayError.isTokenRejected` is `true` only for it.
 - `AppState.isTokenRejected` is `true` while `errorMessage` comes from that error, after one refresh did not help.
 - When Railway does not accept the refresh token, the sign-in ends, and the start screen shows why.
-- **Settings > Account > Sign out…** calls `AppState.signOut()`. It deletes the tokens from the Keychain, removes the workspace choice and the projects, and stops the refresh. `isConfigured` is then `false`, so `MainView` shows the start screen. Sample mode stays on.
-
-## Sample mode
-
-`AppState` uses the `RailwayDataSource` protocol for all Railway reads and actions. In sample mode, the data source is `SampleDataSource`: an actor that keeps sample data in memory and sends no request. Sample mode lets the app run with no Railway account, for example for App Review.
-
-- **Try with sample data** calls `appState.enterSampleMode()`. It is on the start screen, and in `ErrorStateView` when Railway does not accept the token.
-- `MainView` shows `SampleDataBanner`. Its **Exit sample data** button calls `appState.exitSampleMode()`.
-- Sample mode does not read or write the tokens. It is not saved, so it ends when the app quits.
-- Actions change the sample data, and a later read shows the change. Redeploy adds a deployment with the current date.
-- `SampleDataSource` takes `now` and `sleep` parameters, so tests can set a fixed date and run with no wait.
+- **Settings > Account > Sign out…** calls `AppState.signOut()`. It deletes the tokens from the Keychain, removes the workspace choice and the projects, and stops the refresh. `isConfigured` is then `false`, so `MainView` shows the start screen.
 
 ## Health and alerts
 
@@ -140,9 +128,9 @@ The projects query gets the latest deployment of each service in each environmen
 | To `CRASHED`, or a new `CRASHED` deployment | Service crashed |
 | From `FAILED` or `CRASHED` to `SUCCESS` | Service recovered |
 
-There is no alert for the first load, for the same deployment with the same status, for a new or a removed service, or for a muted project. `AppState` clears the snapshot when the data source or the workspace changes, so the first load after a change gives no alerts.
+There is no alert for the first load, for the same deployment with the same status, for a new or a removed service, or for a muted project. `AppState` clears the snapshot when the sign-in or the workspace changes, so the first load after a change gives no alerts.
 
-- `AlertNotifier` shows a local notification for each alert, only when **Send alerts** is on and the user gave permission. The notification names the service, the environment and the project. In sample mode, it shows "Sample data".
+- `AlertNotifier` shows a local notification for each alert, only when **Send alerts** is on and the user gave permission. The notification names the service, the environment and the project.
 - `NotificationPresenter` is the notification center delegate. `TopwayApp` sets it at launch, so alerts show as banners also while the menu bar window is open.
 - `UserDefaults` keeps `alertsEnabled` (off by default) and `mutedProjectIds`.
 - Launch at login uses `SMAppService.mainApp`. The system keeps that state, so Settings reads it each time.
@@ -176,8 +164,6 @@ There is no alert for the first load, for the same deployment with the same stat
 A server `complete` ends the stream, with no polling. In one hour, a polling stream sends at most 720 polls and 60 socket tries. A socket that connects, gives a line and drops each time resets the backoff, so a stream can connect up to 1,800 times in one hour.
 
 `LogDeduplicator` removes lines that a reconnect or a poll gives again. A line is a duplicate when its timestamp, message and severity are equal to one of the last 1,000 lines. It does not compare times, because Railway can add a line with an earlier timestamp.
-
-`SampleDataSource` gives sample lines. Build logs end, and deploy logs add one line every 2 seconds.
 
 ### Logs screen
 
@@ -216,7 +202,7 @@ Each feature keeps its pure rules in a `TopwayCore` folder, with tests.
 
 - A value can hold `${{api.VAR}}` (a service), `${{shared.VAR}}` (a shared variable) and `${{VAR}}` (the same service), with spaces inside the braces. A service name follows the rule of the Railway CLI (`auto_wrap_reference`). Malformed text, such as `secret(32)`, gives no target.
 - `fetchProjectVariables` reads the shared variables and the variables of each service in one request, with the aliases `s0`, `s1`…
-- A sealed variable shows "Sealed" with a lock. **Copy all** gives a `#` comment line with its name only. A save replaces the value, and Railway keeps it sealed. The sample data has one: `STRIPE_SECRET_KEY` of the storefront API.
+- A sealed variable shows "Sealed" with a lock. **Copy all** gives a `#` comment line with its name only. A save replaces the value, and Railway keeps it sealed.
 
 ### Service links
 
@@ -299,8 +285,7 @@ Topway has no Dock icon (`LSUIElement`), so a scheduled update window can show b
 ## Add a feature
 
 1. Add the request to `RailwayDataSource` and `RailwayClient`. Write tests with `StubServer` first.
-2. Add the same action to `SampleDataSource`, so it changes the sample data. Write tests first.
-3. Add new response types to `API/Responses`, and new public models to `Models`.
-4. Add a method on `AppState`. Set `errorMessage` when the action fails.
-5. Add the views to a feature folder. Make a new folder if no folder fits. Follow [DESIGN.md](DESIGN.md): use `ScreenLayout`, give each action a text label, and keep glass on the bars.
-6. If the action changes data, select a `HarmLevel` and use `appState.confirm`.
+2. Add new response types to `API/Responses`, and new public models to `Models`.
+3. Add a method on `AppState`. Set `errorMessage` when the action fails.
+4. Add the views to a feature folder. Make a new folder if no folder fits. Follow [DESIGN.md](DESIGN.md): use `ScreenLayout`, give each action a text label, and keep glass on the bars.
+5. If the action changes data, select a `HarmLevel` and use `appState.confirm`.
