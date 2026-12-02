@@ -144,6 +144,9 @@ class AppState {
     /// Only the latest metrics load may show an error. A newer load replaces an earlier one.
     private var latestMetricsLoad = 0
     private var latestSpendLoad = 0
+    /// True when the latest project load ended with an error. A failure in another screen,
+    /// such as usage, does not set it.
+    private(set) var projectLoadFailed = false
     /// The last settled state of each service. It is `nil` before the first load of a sign-in
     /// or a workspace, so that load gives no alerts.
     private var alertSnapshot: AlertSnapshot?
@@ -234,6 +237,7 @@ class AppState {
         }
 
         isLoading = true
+        projectLoadFailed = false
         if !keepingError {
             errorMessage = nil
         }
@@ -261,10 +265,12 @@ class AppState {
             show(error)
             // A cancellation sets no message, so `errorMessage` can belong to a user action.
             if error.errorDescription != nil {
+                projectLoadFailed = true
                 refreshFailureMessage = keepingError ? errorMessage : nil
             }
         } catch {
             guard load == latestProjectLoad else { return }
+            projectLoadFailed = true
             errorMessage = error.localizedDescription
             refreshFailureMessage = keepingError ? errorMessage : nil
         }

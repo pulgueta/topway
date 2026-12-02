@@ -69,6 +69,13 @@ struct TopwayWindow: View {
                 appState.cancelConfirmation()
             }
         }
+        // A closed window cannot show its dialog, so a waiting confirmation must not come back
+        // when the window opens again. An action that already runs still ends.
+        .onDisappear {
+            if appState.pendingConfirmation(in: .topway) != nil {
+                appState.cancelConfirmation()
+            }
+        }
     }
 
     @ViewBuilder
@@ -78,10 +85,11 @@ struct TopwayWindow: View {
         } else if !appState.isConfigured {
             StartView()
         } else if let error = appState.errorMessage,
-            appState.isTokenRejected || appState.projects.isEmpty
+            appState.isTokenRejected || (appState.projects.isEmpty && appState.projectLoadFailed)
         {
             // A rejected token fails again on each load, so the screen offers only Sign in
-            // again, not an empty sidebar.
+            // again, not an empty sidebar. Other errors, such as a usage error after an empty
+            // project list loaded, stay in their own screen.
             ErrorStateView(title: "Projects did not load", message: error) {
                 Task { await appState.loadProjects() }
             }
