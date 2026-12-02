@@ -207,9 +207,10 @@ The last page also has the hint for a full menu bar ("If you cannot see the icon
 
 ### The copies of the app
 
-- The copies are not image files and not drawings. They are the views of the app (`ProjectRow`, `SpendRow`, `ScreenHeader`, `ServiceMenu`, `ServiceContextBar`, `DeploymentRow`, `MenuBarLabel`, `SettingsButton`, `ActionBar`, `ScreenLayout`) with the data of a new `SampleDataSource` (`WelcomeSample`). They are sharp at each scale, they change when the app changes, and they show no data of the user.
+- Pages 1 to 3 show bundled images (`WelcomeProjects`, `WelcomeHealth` and `WelcomeDeployments` in `topway/Assets.xcassets`). They show the views of the app with invented data, never the data of a real account. Each image is the stage area inside `stageInset` (384 × 420 points, at 2x), with a light and a dark variant for the color of the stage. The images do not change when the app changes. [AGENTS.md](AGENTS.md#welcome-window) tells how to make them again.
+- Page 4 is a copy made with the views of the app (`MenuBarLabel`, `SettingsButton`, `ActionBar`, `ScreenLayout`). It needs no data, it is sharp at each scale, and it changes when the app changes.
 - The welcome window does not make an `AppState`, because `AppState.init` changes the Keychain and `UserDefaults`. `ProjectsHeader` and `StartView` read `AppState`, so `FragmentProjectsHeader` and `StartFragment` copy their parts. If you change one of these views, change its copy too.
-- The icon states on page 2 come from the sample projects and the rule of `HealthSummary`, so they are always the symbols of `MenuBarLabel`.
+- The icon states on page 2 are in the image `WelcomeHealth`. When the symbols of `MenuBarLabel` change, make the image again.
 - A copy is a picture. It does not take clicks (`allowsHitTesting(false)`) or keyboard focus (`focusable(false)`). VoiceOver reads it as one image with a short description (`WelcomePage.pictureDescription`). The element ignores its children, so VoiceOver does not offer the buttons of the copy as actions.
 - A copy has the true width of the menu bar window (360 points). The stage cuts it at the bottom edge, and cuts the copy of the menu bar at the trailing edge, as the edge of the screen. Only the copy of the current page is on the stage.
 
@@ -243,7 +244,7 @@ The window uses neutral colors only (`WelcomePalette`, made of `WelcomeColor` va
 | `text` | `#3A3935` | `#B9B6AE` | The message and the notes. With Increase Contrast, it is `ink`. |
 | `dot` | `#7A776F` | `#7A776F` | The dots of the other pages. With Increase Contrast, it is `text`. |
 
-- The copies are dark in the two appearances, as in the screenshots. Their fill is `#202020` with a thin white edge at 16% opacity (50% with Increase Contrast), as the edge of a dark window. On the dark stage, the step to the darker copy and this edge keep the copy apart. There is no shadow.
+- The copies are dark in the two appearances, as in the screenshots. Their fill is `#202020` with a thin white edge at 16% opacity, as the edge of a dark window. With Increase Contrast, the edge of the page 4 copy is at 50%. The images of pages 1 to 3 keep 16%. On the dark stage, the step to the darker copy and this edge keep the copy apart. There is no shadow.
 - All fills are opaque, so Reduce Transparency changes nothing on the content. The system changes the glass of its button styles.
 
 Contrast (WCAG 2.2: text needs 4.5:1, a dot needs 3:1). The values are calculated from the colors, and the preview renders of the four pages give the same colors.
