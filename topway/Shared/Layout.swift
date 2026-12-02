@@ -7,6 +7,14 @@ enum Layout {
     static let windowWidth: CGFloat = 360
     static let windowHeight: CGFloat = 480
 
+    /// The size of the Topway window when it opens the first time. The user can change it.
+    static let topwayWindowWidth: CGFloat = 900
+    static let topwayWindowHeight: CGFloat = 600
+    /// The least and the ideal width of the sidebar of the Topway window. The detail area is
+    /// at least as wide as the menu bar window, so each screen fits.
+    static let sidebarMinWidth: CGFloat = 200
+    static let sidebarIdealWidth: CGFloat = 240
+
     /// The space between the window edge and the content of a bar.
     static let barPadding: CGFloat = 12
     /// The space between two controls in a bar or in a row.

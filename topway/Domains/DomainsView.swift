@@ -5,6 +5,7 @@ import TopwayCore
 /// **Add custom domain** and **Delete…**. A custom domain shows its DNS records.
 struct DomainsView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.windowKind) private var windowKind
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let service: Service
@@ -172,7 +173,7 @@ struct DomainsView: View {
                 actionTitle: "Add domain",
                 environmentName: environmentName,
                 perform: { await addRailwayDomain() }
-            ))
+            ), in: windowKind)
     }
 
     private func addRailwayDomain() async {
@@ -198,7 +199,7 @@ struct DomainsView: View {
                 isDestructive: true,
                 environmentName: environmentName,
                 perform: { await delete(domain) }
-            ))
+            ), in: windowKind)
     }
 
     private func delete(_ domain: Domain) async {

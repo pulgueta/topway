@@ -4,6 +4,7 @@ import TopwayCore
 /// The first screen: all projects and their services, or the start screen.
 struct ProjectsScreen: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.windowKind) private var windowKind
     @Environment(\.openURL) private var openURL
     @Environment(\.openSettings) private var openSettings
 
@@ -12,11 +13,6 @@ struct ProjectsScreen: View {
     let onOpenServiceLinks: (Project) -> Void
     let onOpenService: (Service, Project) -> Void
     let onOpenUsage: () -> Void
-
-    private var projectCount: String {
-        let count = appState.projects.count
-        return "\(count) project\(count == 1 ? "" : "s")"
-    }
 
     var body: some View {
         ScreenLayout {
@@ -114,8 +110,11 @@ struct ProjectsScreen: View {
 
     private var footer: some View {
         ActionBar {
-            if !appState.projects.isEmpty {
-                Text(projectCount)
+            // The bar has no space for a third glass button, so the window opens from a link
+            // in place of a status. The window shows the projects only after a sign-in.
+            if appState.isConfigured {
+                OpenWindowButton()
+                    .buttonStyle(.link)
             }
         } actions: {
             // Railway has no public API to create a project, so this opens the dashboard.
@@ -149,7 +148,7 @@ struct ProjectsScreen: View {
                 targetName: project.name,
                 environmentName: project.productionEnvironmentName,
                 perform: { _ = await appState.deleteProject(projectId: project.id) }
-            ))
+            ), in: windowKind)
     }
 
     private func openRailwayDashboard() {

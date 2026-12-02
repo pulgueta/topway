@@ -101,7 +101,7 @@ struct MainView: View {
         }
         .frame(width: Layout.windowWidth, height: Layout.windowHeight)
         .destructiveConfirmation(
-            request: appState.pendingConfirmation,
+            request: appState.pendingConfirmation(in: .menuBar),
             isLoading: appState.isRunningConfirmation,
             reduceMotion: reduceMotion,
             onConfirm: { appState.runPendingConfirmation() },
@@ -142,7 +142,7 @@ struct MainView: View {
         }
         // Escape goes back one step.
         .onExitCommand {
-            if appState.pendingConfirmation != nil {
+            if appState.pendingConfirmation(in: .menuBar) != nil {
                 appState.cancelConfirmation()
             } else if destination != .main {
                 appState.clearError()

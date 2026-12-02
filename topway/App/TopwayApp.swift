@@ -47,6 +47,9 @@ struct TopwayApp: App {
                 // A rejected token fails again on each refresh. The error screen offers only
                 // Sign in again, and the projects header hides its Refresh button.
                 .disabled(!appState.isConfigured || appState.isTokenRejected || appState.isLoading)
+
+                OpenWindowButton(title: "Open Window")
+                    .keyboardShortcut("0", modifiers: .command)
             }
         }
 
@@ -62,6 +65,17 @@ struct TopwayApp: App {
         // move the window with a drag on its background.
         .windowStyle(.hiddenTitleBar)
         .windowBackgroundDragBehavior(.enabled)
+
+        // A standard window with a sidebar, for more space than the menu bar window. It opens
+        // only from the menu bar window or with ⌘0, never at launch. Topway keeps no Dock icon.
+        Window("Topway", id: TopwayWindow.id) {
+            TopwayWindow()
+                .environment(appState)
+        }
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+        .defaultSize(width: Layout.topwayWindowWidth, height: Layout.topwayWindowHeight)
+        .windowResizability(.contentMinSize)
 
         // Native preferences window (⌘, is added automatically).
         Settings {

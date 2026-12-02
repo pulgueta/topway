@@ -145,7 +145,7 @@ Read [DESIGN.md](DESIGN.md) before you change a screen. The rules that matter mo
 
 ### Confirmations
 
-Use `GlassConfirmationDialog` through `destructiveConfirmation(...)`. **Never use `alert` or `confirmationDialog`**: they show in a separate window, take the key focus, and close the `MenuBarExtra(.window)` popover. Call `appState.confirm` with a `ConfirmationRequest` and its `HarmLevel`:
+Use `GlassConfirmationDialog` through `destructiveConfirmation(...)`. **Never use `alert` or `confirmationDialog`**: they show in a separate window, take the key focus, and close the `MenuBarExtra(.window)` popover. Call `appState.confirm(_:in:)` with a `ConfirmationRequest`, its `HarmLevel` and the window of the view (`@Environment(\.windowKind)`). The two windows share one `AppState`, so a view reads the dialog of its own window with `appState.pendingConfirmation(in:)`, also in `onExitCommand`:
 
 | Level | Result | Actions |
 |---|---|---|
@@ -161,6 +161,15 @@ Use `GlassConfirmationDialog` through `destructiveConfirmation(...)`. **Never us
 - A status is never color only. Each custom animation and transition reads `accessibilityReduceMotion`.
 - An error that shows away from the control posts an `AccessibilityNotification.Announcement`, but only while its window appears active. `appearsActive` is in the ID of the `.task` that posts, so a closed menu bar window says nothing, and the error is said when the window opens.
 - Pure wording for a label, such as `HealthSummary.statusDescription`, goes in `TopwayCore` with tests.
+
+## Topway window
+
+[DESIGN.md](DESIGN.md#topway-window) has the layout, and [ARCHITECTURE.md](ARCHITECTURE.md#topway-window) has the scene and the selection rule.
+
+- **Keep `LSUIElement = YES`, and do not change the activation policy for the window.** Topway has no Dock icon. `OpenWindowButton` activates the app, so the window comes to the front. Only `AppUpdater` changes the policy, while an update shows.
+- The window and the menu bar window get the same `AppState`. Never make a second one.
+- The detail area reuses the screens of the menu bar window. A screen there gets `onDismiss: nil` (no back button). It is at least 360 points wide and can be wider, so do not use a fixed width in a screen.
+- `WindowSelection.reconciled` (`TopwayCore`, tested) clears the selection when a reload removes the service or its project.
 
 ## Refresh and alerts
 

@@ -4,6 +4,7 @@ import TopwayCore
 /// Adds a variable, or changes or deletes one.
 struct EditVariableView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.windowKind) private var windowKind
 
     let projectId: String
     let environmentId: String
@@ -253,7 +254,7 @@ struct EditVariableView: View {
                 actionTitle: "Update variable",
                 environmentName: environmentName,
                 perform: { await saveVariable(name: trimmedName, value: confirmedValue) }
-            ))
+            ), in: windowKind)
     }
 
     private func confirmDelete() {
@@ -269,7 +270,7 @@ struct EditVariableView: View {
                 isDestructive: true,
                 environmentName: environmentName,
                 perform: { await deleteVariable(name: confirmedName) }
-            ))
+            ), in: windowKind)
     }
 
     private func saveVariable(name: String, value: String) async {

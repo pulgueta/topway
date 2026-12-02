@@ -5,7 +5,9 @@ import SwiftUI
 struct ScreenHeader<Trailing: View>: View {
     let title: String
     let backTitle: String
-    let onBack: () -> Void
+    /// `nil` removes the back button, for a screen with no earlier screen, such as the detail
+    /// area of the Topway window.
+    let onBack: (() -> Void)?
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
@@ -13,12 +15,14 @@ struct ScreenHeader<Trailing: View>: View {
             HStack(spacing: Layout.controlSpacing) {
                 // The two sides keep the same least width, so the title stays in the center.
                 HStack(spacing: 0) {
-                    Button(backTitle, systemImage: "chevron.backward") { onBack() }
-                        .buttonStyle(.glass)
-                        .help("Go back to \(backTitle) (Escape)")
-                        .accessibilityLabel("Back to \(backTitle)")
-                        // Voice Control accepts the visible text.
-                        .accessibilityInputLabels([backTitle, "Back", "Back to \(backTitle)"])
+                    if let onBack {
+                        Button(backTitle, systemImage: "chevron.backward") { onBack() }
+                            .buttonStyle(.glass)
+                            .help("Go back to \(backTitle) (Escape)")
+                            .accessibilityLabel("Back to \(backTitle)")
+                            // Voice Control accepts the visible text.
+                            .accessibilityInputLabels([backTitle, "Back", "Back to \(backTitle)"])
+                    }
                     Spacer(minLength: 0)
                 }
                 .frame(minWidth: Layout.headerSideWidth)
@@ -45,7 +49,7 @@ struct ScreenHeader<Trailing: View>: View {
 }
 
 extension ScreenHeader where Trailing == EmptyView {
-    init(title: String, backTitle: String, onBack: @escaping () -> Void) {
+    init(title: String, backTitle: String, onBack: (() -> Void)?) {
         self.init(title: title, backTitle: backTitle, onBack: onBack) { EmptyView() }
     }
 }

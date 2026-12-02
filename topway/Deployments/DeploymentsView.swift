@@ -4,6 +4,7 @@ import TopwayCore
 /// The Deployments tab of the service screen: the list, its states and its actions.
 struct DeploymentsView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.windowKind) private var windowKind
     @Environment(\.openURL) private var openURL
 
     let service: Service
@@ -129,7 +130,7 @@ struct DeploymentsView: View {
                 actionTitle: "Restart",
                 environmentName: environmentName,
                 perform: { await restartDeployment(deployment) }
-            ))
+            ), in: windowKind)
     }
 
     private func confirmRedeploy() {
@@ -141,7 +142,7 @@ struct DeploymentsView: View {
                 actionTitle: "Redeploy",
                 environmentName: environmentName,
                 perform: { await triggerRedeploy() }
-            ))
+            ), in: windowKind)
     }
 
     private func confirm(_ action: DeploymentAction, on deployment: Deployment) {
@@ -182,7 +183,7 @@ struct DeploymentsView: View {
                     perform: { await perform(action, on: deployment) }
                 )
             }
-        appState.confirm(request)
+        appState.confirm(request, in: windowKind)
     }
 
     private func perform(_ action: DeploymentAction, on deployment: Deployment) async {

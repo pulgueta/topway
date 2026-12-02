@@ -27,6 +27,7 @@ The app imports the core. The core never imports the app.
 | `Recovery` | `RecoveryAction` and `RecoveryRules`: the actions after a failed load. |
 | `Reports` | `IssueReportLink`: the link to a GitHub issue form, with the `DeviceDetails` filled in. It has no token and no project data. |
 | `References` | Variable references, reference completion and the service graph. |
+| `Window` | `WindowSelection`: the item in the sidebar of the Topway window, and its rule after a reload. |
 | `Environments`, `Settings`, `Domains`, `Databases`, `Metrics`, `Spend`, `Status` | The rules of the feature with the same name. `Settings` is for service settings, and `Status` is for the Railway incident banner. See [Feature notes](#feature-notes). |
 
 ### App folders
@@ -37,6 +38,7 @@ Each folder has the name of a feature.
 |---|---|
 | `App` | The entry point, `AppState` and its extensions, `MainView`, navigation, `StartView` and `IncidentBanner`. |
 | `App/Welcome` | The welcome window. See [Welcome window](#welcome-window). |
+| `App/Window` | The Topway window: `TopwayWindow`, `WindowSidebar`, `WindowDetail` and `OpenWindowButton`. See [Topway window](#topway-window). |
 | `Health` | `MenuBarLabel`, `AlertNotifier` and `NotificationPresenter`. |
 | `Projects` | The projects screen, its top bar, the project rows and the project **Manage** menu. |
 | `Services` | The service screen and its tabs, the service **Manage** menu, the service rows, service settings and add service. |
@@ -47,12 +49,13 @@ Each folder has the name of a feature.
 
 ## Scenes
 
-`TopwayApp` has three scenes.
+`TopwayApp` has four scenes.
 
 | Scene | What it shows |
 |---|---|
 | `MenuBarExtra` (style `.window`) | The menu bar icon (`MenuBarLabel`) and the menu bar window (`MainView`). |
 | `Window` (`id: "welcome"`) | The welcome window (`WelcomeView`), only at the first launch. |
+| `Window` (`id: "topway"`) | The Topway window (`TopwayWindow`), with a sidebar. It opens from **Open window** or Command-0. |
 | `Settings` | The native Settings window. |
 
 ### Welcome window
@@ -65,11 +68,22 @@ Topway has no Dock icon (`LSUIElement`), so the welcome window shows a new user 
 
 [DESIGN.md](DESIGN.md#welcome-window) has the pages, the sizes, the colors and the accessibility rules.
 
+### Topway window
+
+The Topway window shows the projects in a `NavigationSplitView`. [DESIGN.md](DESIGN.md#topway-window) has the layout and the copy.
+
+- The menu bar window and the Topway window get the same `AppState`. The data, the loads and the errors are the same in the two windows.
+- `defaultLaunchBehavior(.suppressed)` and `restorationBehavior(.disabled)`: the window never opens at launch. `LSUIElement` stays, and the activation policy does not change, so Topway has no Dock icon. `OpenWindowButton` calls `openWindow(id:)`, then `NSApp.activate()`, so the window comes to the front. The command **Open Window** (Command-0) uses the same button.
+- The sidebar selects one `WindowSelection`: `.usage` or `.service(projectId:serviceId:)`. After each project load, `WindowSelection.reconciled` keeps the selection only when its project still has the service. Else it gives `nil`, and the detail area shows the empty state. The usage belongs to the workspace, so it stays. A new workspace, a sign-out and a new sign-in clear the selection.
+- The detail area shows `ServiceView` or `SpendView` with `onDismiss: nil`: `ScreenHeader` then has no back button. `.id(selection)` gives each service its own tab, environment and steps.
+- With no sign-in, no workspace, a rejected token or a failed first load, `TopwayWindow` shows `StartView`, `WorkspacePickerView` or `ErrorStateView`, as the menu bar window does.
+
 ## Screens and navigation
 
 - There is no `NavigationStack`. `MainView` shows one `NavigationDestination`: the projects, usage, add service, environments, service links or one service.
 - `ServiceView` shows one `ServiceDestination`: the overview, the variable editor, the logs, the settings or the domains. The overview has the tabs **Variables**, **Deployments** and **Metrics** (`ServiceTab`).
 - Escape goes back one step. `ServiceView` handles its own steps first, then `MainView` handles the others.
+- The Topway window has a `NavigationSplitView`. Its sidebar selects one `WindowSelection`, and the detail area shows `ServiceView` or `SpendView`. See [Topway window](#topway-window).
 
 Follow [DESIGN.md](DESIGN.md) when you add or change a screen.
 
@@ -227,7 +241,7 @@ Each feature keeps its pure rules in a `TopwayCore` folder, with tests.
 
 Each action that changes data has a `HarmLevel`. [AGENTS.md](AGENTS.md#confirmations) lists the levels and the actions. A production environment shows a red label in the dialog.
 
-To ask for a confirmation, make a `ConfirmationRequest` and call `appState.confirm`. `MainView` shows `GlassConfirmationDialog` above all screens, with `destructiveConfirmation(...)`. Do not use `alert` or `confirmationDialog`, because they close the menu bar window. Return confirms only an action that is not destructive.
+To ask for a confirmation, make a `ConfirmationRequest` and call `appState.confirm(_:in:)` with the window of the view (`@Environment(\.windowKind)`). `MainView` and `TopwayWindow` each show `GlassConfirmationDialog` above all screens, with `destructiveConfirmation(...)` and `appState.pendingConfirmation(in:)`. Thus the dialog shows only in the window where the user acted. While a dialog runs its action, a request from the other window shows an error and no dialog. Do not use `alert` or `confirmationDialog`, because they close the menu bar window. Return confirms only an action that is not destructive.
 
 The Settings window is a separate window, so **Sign out…** asks for its confirmation in the Settings form.
 

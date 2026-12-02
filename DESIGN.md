@@ -1,6 +1,6 @@
 # Design
 
-These are the design rules of the Topway menu bar window and the welcome window. Read them before you change a screen.
+These are the design rules of the Topway menu bar window, the Topway window and the welcome window. Read them before you change a screen.
 
 ## Direction
 
@@ -18,6 +18,7 @@ In a user test, the first design hid actions until the pointer was on a row, or 
 - The window is a `MenuBarExtra` with the `.window` style. The Human Interface Guidelines prefer a menu for a menu bar extra, but Topway edits variables, shows live logs and asks the user to type a name, so a menu cannot hold it. See [The menu bar](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Menu-bar-extras) and [MenuBarExtra](https://developer.apple.com/documentation/swiftui/menubarextra).
 - The size is fixed at **360 × 480 points** (`Layout.windowWidth`, `Layout.windowHeight`). Text labels need the width, and a fixed size keeps the window stable when the content changes.
 - Settings is the native `Settings` scene, in its own window.
+- The Topway window is a standard window with a sidebar, for more space. The menu bar window stays the quick view. See [Topway window](#topway-window).
 
 ## Layout
 
@@ -69,7 +70,7 @@ Projects (start screen with no sign-in; workspace list after a sign-in with seve
    - Service: Settings, Domains, Redeploy and Delete service.
    - Deployment: Roll back, Cancel deployment and Remove deployment, only the actions that the deployment permits.
 6. Put a destructive action last, after a divider. Its text is red, and its label ends with "…" when a confirmation follows. A menu item gets red text from `role: .destructive`. A bordered button also needs `.foregroundStyle(.red)`, because on macOS the role alone does not change its color.
-7. Each action that changes data goes through `appState.confirm`, and `GlassConfirmationDialog` shows in the window. Do not use `alert`, `confirmationDialog` or a sheet, because they close the menu bar window.
+7. Each action that changes data goes through `appState.confirm`, and `GlassConfirmationDialog` shows in the window where the user acted. Do not use `alert`, `confirmationDialog` or a sheet, because they close the menu bar window.
 8. In a dialog, Return confirms only an action that is not destructive.
 9. When the action of a dialog has the word "Cancel", change the label of the other button (`cancelTitle`), for example **Keep deployment** and **Cancel deployment**.
 
@@ -151,7 +152,7 @@ When Railway does not accept the token, `ErrorStateView` shows only **Sign in ag
 - The dialog hides the content behind it from assistive technologies, and moves the VoiceOver focus into the card.
 - Symbols that only decorate are hidden from VoiceOver. A hidden value reads as "Hidden value".
 - The system controls support Full Keyboard Access, Increase Contrast and Reduce Transparency.
-- Escape goes back. Return adds a service from its text field. Command-Return saves a variable or the service settings. Command-R refreshes the projects.
+- Escape goes back. Return adds a service from its text field. Command-Return saves a variable or the service settings. Command-R refreshes the projects. Command-0 opens the Topway window.
 - [docs/accessibility.md](docs/accessibility.md) has the evaluation for the App Store labels and the manual checks. Do the evaluation again when you change a screen.
 
 ## Performance
@@ -174,7 +175,7 @@ These are accepted tradeoffs:
 |---|---|
 | Start | **Sign in with Railway** (prominent). After a failed sign-in, the message shows in red with a symbol, and **Try again** is the prominent button. In a build with no OAuth client ID, **Sign in with Railway** is not available. The text says why, and the link **Read the build guide** opens [docs/own-your-build.md](docs/own-your-build.md) on GitHub. |
 | Workspace list | After a sign-in with several shared workspaces: **Choose a workspace** and one row for each workspace. With no shared workspace: a message and **Sign in again**. |
-| Projects | Top bar: **Refresh** and **Settings**. Each project: a **Manage** menu and an **Add service** row. Bottom bar: **New project** and **Quit Topway**. |
+| Projects | Top bar: **Refresh** and **Settings**. Each project: a **Manage** menu and an **Add service** row. Bottom bar: the link **Open window** (only after a sign-in), **New project** and **Quit Topway**. |
 | Usage | Opens from **Usage and cost**, the first row of the projects list. Shows the cost that Railway gives, the billing period, the limits and the use of each resource. Bottom bar: **Refresh**. |
 | Environments | Opens from the project **Manage** menu. Each row: **Delete…**. Bottom bar: **New environment**, which opens a form with **Name** and **Copy from**. |
 | Service links | The services of one environment, each with **Uses** and **Used by** lines and the variable names. A missing target shows **Service not found** with a triangle. It is a list, not a drawing, because a list stays readable for 2 to 15 services and VoiceOver reads each link as a sentence. Top: an **Environment** menu. Bottom bar: **Refresh**. |
@@ -188,6 +189,22 @@ These are accepted tradeoffs:
 | Metrics | One chart for each metric, with the latest and the highest value as text. Bottom bar: a **Time range** menu and **Refresh**. |
 | Logs | Back button: **Deployments**. Bottom bar: the connection state and **Copy logs**. |
 | Settings | The **Account** section has the name and email of the signed-in user, a **Workspace** picker, and **Sign out…** with a confirmation in the same window. All settings apply at once. |
+
+## Topway window
+
+The Topway window (`topway/App/Window`) shows the projects with more space than the menu bar window. The menu bar window stays the quick view, and both windows show the same data.
+
+- **Open window** in the bottom bar of the projects screen, or Command-0, opens the window or brings it to the front. The bar has no space for a third glass button, so **Open window** is a link on the leading side, in place of the project count. It shows only after a sign-in, so the start screen and its copy in the welcome window do not change.
+- The window has a `NavigationSplitView`. The sidebar shows **Usage and cost**, then one section for each project with its services. The detail area shows the screens of the menu bar window: the service with its tabs and its steps (editor, logs, settings, domains), or the usage. These screens have no back button to the projects, because the sidebar selects the item.
+- With no selection, the detail area shows **No service selected**. With no projects, it shows **No projects**. Each is a `ContentUnavailableView`.
+- With no sign-in, a workspace to choose, a rejected token or a failed first load, the window shows the same start screen, workspace list or error screen as the menu bar window, not an empty sidebar.
+- When a reload removes the selected service or its project, the selection clears and the empty state shows.
+- The toolbar has **Refresh**, with its text label. The system draws the sidebar, the toolbar and their glass. The screens in the detail area keep their own bars.
+- A confirmation shows only in the window where the user acted.
+- The size is 900 × 600 points when it opens the first time. The sidebar is at least 200 points wide, and the detail area at least 360 points, the width of the menu bar window, so each screen fits.
+- Topway keeps no Dock icon. **Open window** activates Topway, so the window comes to the front. The window is not in the app switcher.
+- The project actions (the **Manage** menu, **Add service**, **New project**) stay in the menu bar window.
+- Keyboard: the arrow keys move the selection in the sidebar, and Tab goes to the detail area. VoiceOver reads a service row with its project, for example "web, shop".
 
 ## Welcome window
 

@@ -6,7 +6,8 @@ import TopwayCore
 struct SpendView: View {
     @Environment(AppState.self) private var appState
 
-    let onDismiss: () -> Void
+    /// `nil` removes the back button, in the detail area of the Topway window.
+    let onDismiss: (() -> Void)?
 
     /// `nil` until a load gives the usage. A failed reload keeps the earlier usage.
     @State private var spend: Spend?
@@ -17,7 +18,7 @@ struct SpendView: View {
         ScreenLayout {
             content
         } top: {
-            ScreenHeader(title: "Usage", backTitle: "Projects", onBack: { onDismiss() })
+            ScreenHeader(title: "Usage", backTitle: "Projects", onBack: onDismiss)
         } bottom: {
             // With usage on the screen, the error belongs to a reload, not to the first load.
             if let error = appState.errorMessage, spend != nil {

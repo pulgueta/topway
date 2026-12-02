@@ -19,6 +19,9 @@ class AppState {
     /// `true` while `errorMessage` says that Railway did not accept the token.
     private(set) var isTokenRejected = false
     var pendingConfirmation: ConfirmationRequest?
+    /// The window where the user asked for `pendingConfirmation`. Only that window shows the
+    /// dialog.
+    private(set) var confirmationWindow: WindowKind = .menuBar
     var isRunningConfirmation = false
     /// The open incident that Railway reports. `nil` with no incident and before the
     /// first check.
@@ -141,6 +144,9 @@ class AppState {
     /// Only the latest metrics load may show an error. A newer load replaces an earlier one.
     private var latestMetricsLoad = 0
     private var latestSpendLoad = 0
+    /// True after a project load ended with an error, until a load succeeds or the user starts
+    /// a new load. A failure in another screen, such as usage, does not set it.
+    private(set) var projectLoadFailed = false
     /// The last settled state of each service. It is `nil` before the first load of a sign-in
     /// or a workspace, so that load gives no alerts.
     private var alertSnapshot: AlertSnapshot?
@@ -231,8 +237,11 @@ class AppState {
         }
 
         isLoading = true
+        // A background refresh keeps the failure, so the window keeps its recovery screen
+        // until a load succeeds.
         if !keepingError {
             errorMessage = nil
+            projectLoadFailed = false
         }
         // Not awaited, so a slow status answer does not delay the projects.
         Task { await checkIncident() }
@@ -248,6 +257,7 @@ class AppState {
             }
             guard load == latestProjectLoad else { return }
             projects = fetchedProjects
+            projectLoadFailed = false
             sendAlerts(for: fetchedProjects)
             if let refreshFailureMessage, errorMessage == refreshFailureMessage {
                 errorMessage = nil
@@ -258,10 +268,12 @@ class AppState {
             show(error)
             // A cancellation sets no message, so `errorMessage` can belong to a user action.
             if error.errorDescription != nil {
+                projectLoadFailed = true
                 refreshFailureMessage = keepingError ? errorMessage : nil
             }
         } catch {
             guard load == latestProjectLoad else { return }
+            projectLoadFailed = true
             errorMessage = error.localizedDescription
             refreshFailureMessage = keepingError ? errorMessage : nil
         }
@@ -844,13 +856,31 @@ class AppState {
 
     // MARK: - Confirmation
 
-    /// Runs the action at once for low harm. Other levels wait for the user in the dialog.
-    func confirm(_ request: ConfirmationRequest) {
+    /// Runs the action at once for low harm. Other levels wait for the user in the dialog, in
+    /// the window where the user asked.
+    func confirm(_ request: ConfirmationRequest, in window: WindowKind) {
         guard request.harm.needsDialog else {
             Task { await request.perform() }
             return
         }
+        // The dialog disables its own window, so only the other window can ask now. The
+        // running dialog closes when its action ends, and it would close this one too.
+        guard !isRunningConfirmation else {
+            errorMessage = "An action in the other window is in progress. Try again when it ends."
+            return
+        }
+        // A new request must not replace the dialog that waits in the other window.
+        guard pendingConfirmation == nil || confirmationWindow == window else {
+            errorMessage = "A confirmation waits in the other window. Close it, then try again."
+            return
+        }
         pendingConfirmation = request
+        confirmationWindow = window
+    }
+
+    /// The confirmation that `window` shows. It is `nil` when the other window shows it.
+    func pendingConfirmation(in window: WindowKind) -> ConfirmationRequest? {
+        confirmationWindow == window ? pendingConfirmation : nil
     }
 
     func cancelConfirmation() {
@@ -1123,9 +1153,15 @@ class AppState {
         let load = latestSpendLoad
         let requestedWorkspaceId = workspaceId
 
-        // A newer load, a cancelled load or a different workspace publishes no error.
+        // A cancelled load or a different workspace returns no data. Each view keeps only its
+        // own latest load, so a newer load from another window does not discard this result.
+        func isValid() -> Bool {
+            !Task.isCancelled && workspaceId == requestedWorkspaceId
+        }
+
+        // Only the newest load publishes an error, because the error banner is shared.
         func isCurrent() -> Bool {
-            load == latestSpendLoad && !Task.isCancelled && workspaceId == requestedWorkspaceId
+            load == latestSpendLoad && isValid()
         }
 
         do {
@@ -1133,7 +1169,7 @@ class AppState {
             let spend = try await withAccessToken(retryingRejected: false) { source, token in
                 try await source.fetchSpend(workspaceId: requestedWorkspaceId, token: token)
             }
-            return isCurrent() ? spend : nil
+            return isValid() ? spend : nil
         } catch let error as RailwayError {
             // Not `show(_:)`: a Not Authorized answer here is about billing access, and the
             // token is not rejected. A cancelled load has no message.
