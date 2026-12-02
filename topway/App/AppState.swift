@@ -1139,9 +1139,15 @@ class AppState {
         let load = latestSpendLoad
         let requestedWorkspaceId = workspaceId
 
-        // A newer load, a cancelled load or a different workspace publishes no error.
+        // A cancelled load or a different workspace returns no data. Each view keeps only its
+        // own latest load, so a newer load from another window does not discard this result.
+        func isValid() -> Bool {
+            !Task.isCancelled && workspaceId == requestedWorkspaceId
+        }
+
+        // Only the newest load publishes an error, because the error banner is shared.
         func isCurrent() -> Bool {
-            load == latestSpendLoad && !Task.isCancelled && workspaceId == requestedWorkspaceId
+            load == latestSpendLoad && isValid()
         }
 
         do {
@@ -1149,7 +1155,7 @@ class AppState {
             let spend = try await withAccessToken(retryingRejected: false) { source, token in
                 try await source.fetchSpend(workspaceId: requestedWorkspaceId, token: token)
             }
-            return isCurrent() ? spend : nil
+            return isValid() ? spend : nil
         } catch let error as RailwayError {
             // Not `show(_:)`: a Not Authorized answer here is about billing access, and the
             // token is not rejected. A cancelled load has no message.
