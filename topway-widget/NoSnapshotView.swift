@@ -13,7 +13,7 @@ struct NoSnapshotView: View {
             Spacer(minLength: 0)
             Text("Open Topway")
                 .font(.headline)
-            Text("Sign in and choose a workspace to see the health of your services.")
+            Text("Click Topway in the menu bar, then sign in and choose a workspace.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .lineLimit(3)

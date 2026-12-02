@@ -213,7 +213,7 @@ The widget (`topway-widget`) shows the health of the menu bar icon on the deskto
 | State | Small | Medium |
 |---|---|---|
 | Health | The symbol of the menu bar icon, the workspace name, the health (**Healthy**, **In progress** or **Failing**), a detail and the time. | The same on the leading side. On the trailing side, the first 3 failing services, each with its project, then "2 more". With no failing service: "No failing services". |
-| No data | **Open Topway** and "Sign in and choose a workspace to see the health of your services." | The same. |
+| No data | **Open Topway** and "Click Topway in the menu bar, then sign in and choose a workspace." A click on the widget does not open a Topway window, so the text tells where Topway is. | The same. |
 
 - The detail has the words of the menu bar icon: "Build or deploy in progress" or "2 services failing". When all is healthy, it gives the number of services, for example "8 services". A service counts one time in each environment, as in the menu bar.
 - The time line is "Updated now", "Updated 5 minutes ago" or "Updated yesterday". The text changes by itself.
