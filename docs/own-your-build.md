@@ -290,7 +290,7 @@ Use a scheme that is unique to you, such as your bundle ID in lowercase: `com.ex
   "$LSREGISTER" -f /path/to/signed/topway.app
   ```
 
-- **Topway offers only sample data.** The build has no client ID. Check that `Config/OAuth.local.xcconfig` has the line `RAILWAY_OAUTH_CLIENT_ID = your_client_id`, then select **Product > Clean Build Folder** and build again.
+- **Sign in with Railway is not available.** The build has no client ID. Check that `Config/OAuth.local.xcconfig` has the line `RAILWAY_OAUTH_CLIENT_ID = your_client_id`, then select **Product > Clean Build Folder** and build again.
 - **Option B: Xcode shows a signing error about Associated Domains.** The entitlement is still in `topway/topway.entitlements`. Do step 4 of option B.
 
 ## 5. Keep your fork up to date

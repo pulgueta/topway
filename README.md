@@ -35,20 +35,11 @@ Topway is also open source under the [MIT license](LICENSE). You can build it fr
 
 Topway keeps your sign-in in the Keychain and renews it for you.
 
-### Try it with sample data
-
-You can use Topway with no Railway account. On the start screen, select **Try with sample data**.
-
-- Topway shows sample projects, services, deployments, variables, metrics, usage and logs. Each screen shows the label **Sample data**.
-- Topway does not connect to Railway, and it does not use or save a sign-in.
-- You can restart, redeploy, edit and delete. Your changes stay in memory until you exit sample data or quit Topway.
-- To go back to the start screen, select **Exit sample data**. A sign-in also ends sample data.
-
 ### If Railway does not accept your sign-in
 
 Railway can end a sign-in, for example when you remove the access of Topway, or after one year with no use. Topway then shows the start screen, and you sign in again.
 
-When your sign-in has no access to a workspace or an action, Topway shows **Railway did not accept your sign-in**. Select **Sign in again** and select the workspace on the Railway consent page, or select **Try with sample data**.
+When your sign-in has no access to a workspace or an action, Topway shows **Railway did not accept your sign-in**. Select **Sign in again** and select the workspace on the Railway consent page.
 
 ### Sign out
 
@@ -64,7 +55,7 @@ Select **Settings > Account > Sign out…** to remove the sign-in from your Mac.
 
 You need Xcode 26.2 or later on macOS 26.2 or later. Open `topway.xcodeproj` and run the `topway` scheme.
 
-A build with no OAuth client ID works, but it offers only sample data. To sign in from your own build, make your own Railway OAuth app:
+A build with no OAuth client ID works, but **Sign in with Railway** is not available. To sign in from your own build, make your own Railway OAuth app:
 
 1. In Railway, open the settings of your workspace, then **Developer > New OAuth App**. Only a workspace admin can do this.
 2. For the type, select **Native (Public)**. A native app has no client secret, and Topway sends none.

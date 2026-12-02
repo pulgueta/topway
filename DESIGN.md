@@ -25,7 +25,6 @@ Each screen has the same parts, from top to bottom. `ScreenLayout` puts them tog
 
 | Part | Contents | Component |
 |---|---|---|
-| Sample data banner | Shows on all screens in sample mode. | `SampleDataBanner` |
 | Incident banner | Shows on all screens while Railway reports an open incident. The user can hide it. | `IncidentBanner` |
 | Top bar | A back button with the name of the earlier screen, the title, and at most one control. | `ScreenHeader`, `ProjectsHeader` |
 | Context | What the content belongs to: the project, the environment, the tabs. | `ServiceContextBar` |
@@ -109,7 +108,7 @@ Use these system controls directly: `Button`, `Menu`, `Picker`, `Toggle`, `TextF
 - Use `.fontWeight(.medium)` only for the main text of a row.
 - Use `.title` with the semibold weight only for the one number that a screen is about, such as the cost on the usage screen.
 - Use the hierarchical styles `.secondary` and `.tertiary` for less important text and icons. Do not set an opacity on text.
-- Color has a meaning: orange for sample data and warnings; red for errors and destructive actions; green, yellow, red, purple and gray for the deployment status; the accent color for the prominent button.
+- Color has a meaning: orange for warnings; red for errors and destructive actions; green, yellow, red, purple and gray for the deployment status; the accent color for the prominent button.
 - A color is never the only sign. A text or a symbol is always with it.
 - Do not put orange text on a tint, and do not put white text on a system color. The system colors change with Increase Contrast, and such text is then hard to read. Color the symbol, or use red text with a symbol.
 - Icons in rows are monochrome.
@@ -134,7 +133,7 @@ Use these system controls directly: `Button`, `Menu`, `Picker`, `Toggle`, `TextF
 | Load failed | `ErrorStateView`. The title says what did not load. The buttons come from `RecoveryRules`. |
 | Action failed | `ErrorBanner` above the bottom bar. |
 
-When Railway does not accept the token, `ErrorStateView` shows **Sign in again** and **Try with sample data**, and no retry. **Sign out…** in Settings shows the start screen again. Sample data stays until the user exits it, and then the start screen shows.
+When Railway does not accept the token, `ErrorStateView` shows only **Sign in again**, and no retry. **Sign out…** in Settings shows the start screen again.
 
 ## Copy
 
@@ -173,7 +172,7 @@ These are accepted tradeoffs:
 
 | Screen | Contents |
 |---|---|
-| Start | **Sign in with Railway** (prominent) and **Try with sample data**. After a failed sign-in, the message shows in red with a symbol, and **Try again** is the prominent button. A build with no OAuth client ID offers only sample data and says why. |
+| Start | **Sign in with Railway** (prominent). After a failed sign-in, the message shows in red with a symbol, and **Try again** is the prominent button. In a build with no OAuth client ID, **Sign in with Railway** is not available. The text says why, and the link **Read the build guide** opens [docs/own-your-build.md](docs/own-your-build.md) on GitHub. |
 | Workspace list | After a sign-in with several shared workspaces: **Choose a workspace** and one row for each workspace. With no shared workspace: a message and **Sign in again**. |
 | Projects | Top bar: **Refresh** and **Settings**. Each project: a **Manage** menu and an **Add service** row. Bottom bar: **New project** and **Quit Topway**. |
 | Usage | Opens from **Usage and cost**, the first row of the projects list. Shows the cost that Railway gives, the billing period, the limits and the use of each resource. Bottom bar: **Refresh**. |
@@ -201,7 +200,7 @@ The window has the style of the App Store screenshots of Topway. On the leading 
 | 1 | The projects list with the sample projects | **Welcome to Topway** | What Topway is. It is in the menu bar, not in the Dock. |
 | 2 | The menu bar with the Topway icon in each state: **Healthy**, **In progress**, **Failed** | **See the health of your services** | The icon shows the health. Alerts are in Settings. |
 | 3 | The Deployments tab of a sample service, with **View logs**, **Restart** and **Manage** in each row | **Work from the menu bar** | Restart, redeploy, variables, live logs. The confirmation and the production label. |
-| 4 | The menu bar with the selected Topway icon, and the start screen below the icon | **Find Topway in the menu bar** | Where to click, and **Sign in with Railway** or **Try with sample data**. |
+| 4 | The menu bar with the selected Topway icon, and the start screen below the icon | **Find Topway in the menu bar** | Where to click, and **Sign in with Railway**. |
 
 The last page also has the hint for a full menu bar ("If you cannot see the icon…") and the line "Topway collects no data." (see [PRIVACY.md](PRIVACY.md)). They are text on the ground, not a card.
 

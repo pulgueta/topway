@@ -60,7 +60,7 @@ Each check must work for all of these tasks:
 
 - First launch: the welcome window, **Skip**, **Back**, **Continue** and **Done**.
 - Open Topway from the menu bar and read the health.
-- The start screen: **Sign in with Railway**, **Try again**, **Try with sample data** and **Exit sample data**. Choose a workspace after the sign-in.
+- The start screen: **Sign in with Railway** and **Try again**. In a build with no OAuth client ID, **Read the build guide**. Choose a workspace after the sign-in.
 - Settings: **Account**, **Workspace**, **Sign out…**, auto refresh, alerts, launch at login and Help.
 - See the projects, open or close a project, **Refresh**, and mute alerts.
 - **Usage and cost**: the cost, the period, the limits and **Refresh**.
@@ -109,7 +109,6 @@ All colors are system colors, hierarchical styles (`.secondary`, `.tertiary`), t
 | Item | Sign other than color |
 |---|---|
 | Menu bar health | Three symbols: tram, arrows, warning triangle. On welcome page 2, also the text **Healthy**, **In progress** and **Failed**. |
-| Sample data | The text "Sample data" and a symbol. |
 | Muted project, open project | A bell with a line. The direction of the chevron. |
 | Deployment status | The status text next to the colored dot. |
 | Log levels and connection | A triangle for a warning, an octagon for an error. A different symbol and text for each connection state. |
@@ -126,7 +125,7 @@ All colors are system colors, hierarchical styles (`.secondary`, `.tertiary`), t
 
 Text uses the system text styles and the system colors, which change with Increase Contrast. Names, values and info log lines use the primary color.
 
-- `SampleDataBanner`, `IncidentBanner`, form problems and reference status keep their text in the primary color. Only the symbol or the background tint is orange.
+- `IncidentBanner`, form problems and reference status keep their text in the primary color. Only the symbol or the background tint is orange.
 - `GlassConfirmationDialog`: the production label is red text with a symbol, not white text on red.
 - Welcome window: the headline is 15.33:1 (light) and 15.25:1 (dark) on the ground. The message and the notes are 9.69:1 and 8.58:1, and they take the color of the headline with Increase Contrast. [DESIGN.md](../DESIGN.md#colors-of-the-welcome-window) has all the numbers.
 
@@ -154,7 +153,7 @@ Topway has one custom animation, `Animation.screenChange` (0.2 seconds).
 
 ### Manual checks
 
-Do each check in sample mode (**Try with sample data**) for all [common tasks](#common-tasks). Sample mode ends when you sign in, so do the account tasks (**Sign in with Railway**, the workspace list, **Settings > Account**, **Sign out…** and the rejected token screen) again with a Railway account. The sign-in page is a system browser window: check only that VoiceOver and Voice Control can get to it and back. A check passes when you can complete each task with only that feature.
+Do each check with a Railway account for all [common tasks](#common-tasks), also the account tasks (**Sign in with Railway**, the workspace list, **Settings > Account**, **Sign out…** and the rejected token screen). The sign-in page is a system browser window: check only that VoiceOver and Voice Control can get to it and back. A check passes when you can complete each task with only that feature.
 
 1. **VoiceOver.** Press Command-F5. Press VO-M two times to go to the status menus, find Topway and press VO-Space. Move with VO-Right and VO-Left. Go into a row group with VO-Shift-Down.
    - VoiceOver says the name, the type and the value of each control.
