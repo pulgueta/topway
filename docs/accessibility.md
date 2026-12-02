@@ -153,7 +153,7 @@ Topway has one custom animation, `Animation.screenChange` (0.2 seconds).
 
 ### Manual checks
 
-Do each check with a Railway account for all [common tasks](#common-tasks), also the account tasks (**Sign in with Railway**, the workspace list, **Settings > Account**, **Sign out…** and the rejected token screen). The sign-in page is a system browser window: check only that VoiceOver and Voice Control can get to it and back. A check passes when you can complete each task with only that feature.
+Do each check with a Railway account for all [common tasks](#common-tasks), also the account tasks (**Sign in with Railway**, the workspace list, **Settings > Account**, **Sign out…** and the rejected token screen). The tasks delete projects, services, variables and domains. Use a test workspace that has only test projects and services, never a workspace with resources that people use. The sign-in page is a system browser window: check only that VoiceOver and Voice Control can get to it and back. A check passes when you can complete each task with only that feature.
 
 1. **VoiceOver.** Press Command-F5. Press VO-M two times to go to the status menus, find Topway and press VO-Space. Move with VO-Right and VO-Left. Go into a row group with VO-Shift-Down.
    - VoiceOver says the name, the type and the value of each control.
