@@ -175,7 +175,12 @@ Use `GlassConfirmationDialog` through `destructiveConfirmation(...)`. **Never us
 [DESIGN.md](DESIGN.md#welcome-window) has the pages, the keys, the colors and the contrast numbers.
 
 - **Never make an `AppState` in the welcome window**, because `AppState.init` changes the Keychain and `UserDefaults`.
-- The copies of the app are app views with the data of a new `SampleDataSource` (`WelcomeSample`). **Never bundle screenshots or real account data.**
+- Pages 1 to 3 show bundled images made from invented data: `WelcomeProjects`, `WelcomeHealth` and `WelcomeDeployments` in `topway/Assets.xcassets`, each with a light and a dark variant. **Never bundle images of a real account.**
+- To make an image again, show the view with invented data in the welcome window through a temporary change that you do not commit. Commit `e9acda90` has the earlier copies (`ProjectsFragment`, `HealthFragment`, `DeploymentsFragment`). Then:
+  1. Build the Debug app with `CODE_SIGNING_ALLOWED=NO`, and open it with the argument `-welcomeWindowShown NO`. Use a Retina display, and keep the window active: an inactive window dims the glass buttons.
+  2. Capture the window with no shadow (`screencapture -o -l <window number>`, 1560 × 976 pixels), one time in the light appearance and one time in the dark appearance. Capture the two in the same minute if the view shows the time.
+  3. Crop 768 × 840 pixels at x 792, y 136 (the stage area inside `stageInset`). Fill the transparent round corner of the window with the stage color, and save the PNG with the Display P3 profile.
+  4. Open each image, and compare the window before and after the change.
 - `WelcomeFragment` keeps each copy inert. Keep all three: `allowsHitTesting(false)` (no clicks), `focusable(false)` (Tab does not stop on its buttons), and one accessibility element with `children: .ignore` and `WelcomePage.pictureDescription`.
 - `FragmentProjectsHeader` and `StartFragment` copy parts of `ProjectsHeader` and `StartView`, which read `AppState`. When you change the view, change the copy.
 - To see the window again in development, delete the `UserDefaults` key `welcomeWindowShown` and launch. Give `defaults delete` the full path, because `defaults delete com.pulgueta.topway` changes the container file when it exists:

@@ -24,7 +24,7 @@ struct StartFragment: View {
                             .buttonStyle(.bordered)
                     }
                 } top: {
-                    FragmentProjectsHeader(showsRefresh: false)
+                    FragmentProjectsHeader()
                 } bottom: {
                     // The stage cuts this bar. It keeps the start screen at its true position.
                     ActionBar {

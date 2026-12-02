@@ -62,8 +62,7 @@ Topway has no Dock icon (`LSUIElement`), so the welcome window shows a new user 
 
 - `defaultLaunchBehavior` is `.presented` until the `UserDefaults` key `welcomeWindowShown` is set, and `.suppressed` after. `WelcomeView` sets the key when it appears, and activates the app so the window comes to the front. No setting shows the window again.
 - `restorationBehavior(.disabled)` keeps the window closed at the next launch. `windowResizability(.contentSize)` gives it a fixed size.
-- `WelcomeView` loads the sample data for the copies of the app in a `.task` with `WelcomeSample.load()`, from a new `SampleDataSource` that sends no request. It never makes an `AppState`, because `AppState.init` changes the Keychain and `UserDefaults`.
-- Previews set the data before they render (`WelcomeSamplePreview`, through the `welcomeSample` environment value), because a static preview does not wait for the task.
+- Pages 1 to 3 show bundled images from `Assets.xcassets`. Page 4 shows a copy of the start screen, made with the views of the app. The window reads no data. It never makes an `AppState`, because `AppState.init` changes the Keychain and `UserDefaults`.
 
 [DESIGN.md](DESIGN.md#welcome-window) has the pages, the sizes, the colors and the accessibility rules.
 

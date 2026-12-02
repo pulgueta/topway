@@ -6,18 +6,11 @@ import TopwayCore
 /// stage cuts it there, as the menu bar goes to the edge of the screen.
 struct MenuBarStrip: View {
     let health: HealthSummary
-    /// A text on the leading side, for example the meaning of the icon.
-    var caption: LocalizedStringKey?
     /// `true` shows the icon as selected, as after a click.
     var isSelected = false
 
     var body: some View {
         HStack(spacing: 14) {
-            if let caption {
-                Text(caption)
-                    .fontWeight(.semibold)
-            }
-
             Spacer(minLength: 0)
 
             MenuBarLabel(health: health)

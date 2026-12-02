@@ -1,16 +1,14 @@
 import SwiftUI
 
-/// The picture on the stage of a page: a copy of a part of Topway, made with the views of
-/// the app and the sample data. It is a picture, not a control: the pointer, the keyboard and
-/// VoiceOver cannot use the controls in it, and VoiceOver reads one short description.
+/// The picture on the stage of a page: a part of Topway. Pages 1 to 3 show a bundled image,
+/// made from invented data. The last page shows a copy of the start screen, made with the views
+/// of the app. It is a picture, not a control: the pointer, the keyboard and VoiceOver cannot
+/// use the controls in it, and VoiceOver reads one short description.
 struct WelcomeFragment: View {
     let page: WelcomePage
-    let sample: WelcomeSample
 
     var body: some View {
         content
-            // The copies are dark in all appearances, as in the App Store screenshots.
-            .environment(\.colorScheme, .dark)
             .allowsHitTesting(false)
             // Tab does not stop on the controls in the copy when keyboard navigation is on.
             // `.disabled(true)` also does this, but it dims the buttons.
@@ -22,13 +20,19 @@ struct WelcomeFragment: View {
             .accessibilityAddTraits(.isImage)
     }
 
+    /// Each image has a light and a dark variant, because it shows the stage around the copy.
     @ViewBuilder
     private var content: some View {
         switch page {
-        case .welcome: ProjectsFragment(projects: sample.projects)
-        case .health: HealthFragment(states: sample.healthStates)
-        case .actions: DeploymentsFragment(sample: sample)
-        case .start: StartFragment()
+        case .welcome: Image(.welcomeProjects)
+        case .health: Image(.welcomeHealth)
+        case .actions: Image(.welcomeDeployments)
+        case .start:
+            StartFragment()
+                // The copies are dark in all appearances, as in the App Store screenshots.
+                // Only the copy gets this value: the images must keep the appearance of
+                // the window to show the variant with the correct stage.
+                .environment(\.colorScheme, .dark)
         }
     }
 }
