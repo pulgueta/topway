@@ -20,9 +20,6 @@ class AppState {
     private(set) var isTokenRejected = false
     var pendingConfirmation: ConfirmationRequest?
     var isRunningConfirmation = false
-    /// Sample mode shows the data of `SampleDataSource`. It never reads or writes the
-    /// Keychain token, and it ends when the app quits.
-    private(set) var isSampleMode = false
     /// The open incident that Railway reports. `nil` with no incident and before the
     /// first check.
     private(set) var incident: PlatformIncident?
@@ -30,7 +27,7 @@ class AppState {
     // MARK: - Sign-in
 
     /// The client ID of the Railway OAuth app, from the build. `nil` in a build with no
-    /// client ID: Topway then offers only sample data.
+    /// client ID: Topway then cannot sign in.
     let oauthClientID = RailwayOAuth.clientID(
         fromInfoValue: Bundle.main.object(forInfoDictionaryKey: RailwayOAuth.clientIDInfoKey))
     /// `true` while the sign-in window is open or the code exchange runs.
@@ -67,12 +64,12 @@ class AppState {
     /// token.
     private var tokenRefresh: Task<OAuthTokens, any Error>?
     private let oauthClient = RailwayOAuthClient()
-    /// The account query is not in `RailwayDataSource`, because sample mode has no account.
+    /// The account query is not in `RailwayDataSource`.
     private let accountClient = RailwayClient()
-    /// Changes on a new sign-in, a sign-out and sample mode. A late result of an earlier
-    /// sign-in or account load then changes nothing.
+    /// Changes on a new sign-in and a sign-out. A late result of an earlier sign-in or account
+    /// load then changes nothing.
     private var sessionGeneration = SessionGeneration()
-    /// The open sign-in window. A sign-out or sample data closes it.
+    /// The open sign-in window. A sign-out closes it.
     private var webSignIn: WebSignIn?
 
     /// Persisted in `UserDefaults`, but held as a stored property so `@Observable`
@@ -130,7 +127,7 @@ class AppState {
 
     // MARK: - Private Properties
 
-    private var dataSource: any RailwayDataSource = RailwayClient()
+    private let dataSource: any RailwayDataSource = RailwayClient()
     private var refreshTask: Task<Void, Never>?
     /// The action of the confirmation dialog while it runs.
     private var confirmationTask: Task<Void, Never>?
@@ -138,17 +135,17 @@ class AppState {
     private var refreshFailureMessage: String?
     /// The message of the last failed account load, so a later success removes only that message.
     private var accountLoadFailureMessage: String?
-    /// Only the latest project load may change the screen. A data source switch also
-    /// increases it, so a load from the earlier source is dropped.
+    /// Only the latest project load may change the screen. A sign-in, a sign-out and a
+    /// workspace change also increase it, so a load of the earlier one is dropped.
     private var latestProjectLoad = 0
     /// Only the latest metrics load may show an error. A newer load replaces an earlier one.
     private var latestMetricsLoad = 0
     private var latestSpendLoad = 0
-    /// The last settled state of each service. It is `nil` before the first load of a data
-    /// source or a workspace, so that load gives no alerts.
+    /// The last settled state of each service. It is `nil` before the first load of a sign-in
+    /// or a workspace, so that load gives no alerts.
     private var alertSnapshot: AlertSnapshot?
     private var lastIncidentCheck: Date?
-    /// A data source switch increases it, so an answer of the earlier source is dropped.
+    /// The end of a sign-in increases it, so an answer of the earlier session is dropped.
     private var incidentGeneration = 0
     /// The incident that the user hid. A different incident shows again.
     private var hiddenIncidentId: String?
@@ -199,12 +196,12 @@ class AppState {
     }
 
     var isConfigured: Bool {
-        isSampleMode || (isSignedIn && !workspaceId.isEmpty)
+        isSignedIn && !workspaceId.isEmpty
     }
 
     /// Signed in, but the user must choose a workspace first.
     var needsWorkspace: Bool {
-        !isSampleMode && isSignedIn && workspaceId.isEmpty
+        isSignedIn && workspaceId.isEmpty
     }
 
     var hasError: Bool {
@@ -213,8 +210,7 @@ class AppState {
 
     /// What the user can do when a load fails. The most useful action is first.
     var recoveryActions: [RecoveryAction] {
-        // Sample mode has no token and no settings to change, so it offers only a retry.
-        isSampleMode ? [.retry] : RecoveryRules.actions(isTokenRejected: isTokenRejected)
+        RecoveryRules.actions(isTokenRejected: isTokenRejected)
     }
 
     var health: HealthSummary {
@@ -468,7 +464,7 @@ class AppState {
         signInAgainError = nil
         sessionNotice = nil
         defer {
-            // A sign-out or sample data during the sign-in already reset these.
+            // A sign-out during the sign-in already reset these.
             if generation == sessionGeneration {
                 isSigningIn = false
                 webSignIn = nil
@@ -477,7 +473,7 @@ class AppState {
 
         do {
             let callback = try await web.callbackURL(for: request.url)
-            // After each wait: a sign-out or sample data replaced this sign-in.
+            // After each wait: a sign-out replaced this sign-in.
             guard generation == sessionGeneration else { return }
             let code = try AuthorizationCallback.code(in: callback, state: request.state)
             let newTokens = try await oauthClient.exchange(
@@ -498,8 +494,6 @@ class AppState {
             cancelRunningConfirmation()
             // A rejected token of the earlier sign-in no longer applies.
             clearError()
-            // A sign-in replaces the sample data.
-            exitSampleMode()
             let previousWorkspace = workspaceId
             await loadAccount()
             // The same workspace: its projects load again with the new sign-in.
@@ -543,14 +537,14 @@ class AppState {
     /// - Returns: The error message, or `nil` when the account loaded.
     @discardableResult
     func loadAccount() async -> String? {
-        guard isSignedIn, !isSampleMode else { return nil }
+        guard isSignedIn else { return nil }
         let generation = sessionGeneration
         do {
             let loaded = try await withAccessToken { _, token in
                 try await accountClient.fetchAccount(token: token)
             }
-            // A sign-out, a new sign-in or sample data during the request: the answer belongs
-            // to an earlier session.
+            // A sign-out or a new sign-in during the request: the answer belongs to an earlier
+            // session.
             guard generation == sessionGeneration else { return nil }
             account = loaded
             // A retry that works removes the message of the failed load, and no other message.
@@ -600,8 +594,7 @@ class AppState {
         return true
     }
 
-    /// Shows the start screen with no sign-in. Sample mode stays on, because it does not use
-    /// the token.
+    /// Shows the start screen with no sign-in.
     private func endSession(notice: String? = nil) {
         invalidateSession(.signedOut)
         tokens = nil
@@ -610,7 +603,6 @@ class AppState {
         account = nil
         sessionNotice = notice
         workspaceId = ""
-        guard !isSampleMode else { return }
         latestProjectLoad += 1
         clearIncident()
         projects = []
@@ -629,7 +621,7 @@ class AppState {
         return true
     }
 
-    /// Runs one request with an access token that is not expired. Sample mode has no token.
+    /// Runs one request with an access token that is not expired.
     ///
     /// When Railway does not accept the token, Topway refreshes it one time and sends the
     /// request again. Railway does not run a request that it does not accept, so the second
@@ -637,7 +629,7 @@ class AppState {
     /// - Parameter retryingRejected: `false` when a Not Authorized answer is about access
     ///   rights, so a new token cannot help.
     ///
-    /// A sign-out, a new sign-in or sample data while the request waits makes its result
+    /// A sign-out or a new sign-in while the request waits makes its result
     /// `RailwayError.cancelled`: no message and no retry, so a late answer cannot send a
     /// request again with the token of a different account.
     private func withAccessToken<Value>(
@@ -646,7 +638,6 @@ class AppState {
     ) async throws -> Value {
         let generation = sessionGeneration
         let source = dataSource
-        guard !isSampleMode else { return try await request(source, "") }
 
         func checkSession() throws {
             guard generation == sessionGeneration else { throw RailwayError.cancelled }
@@ -693,7 +684,6 @@ class AppState {
     /// Gives the log stream a token at each connect and each poll.
     /// A stream that started before a sign-out gets no token of the next sign-in.
     private func logToken() -> @Sendable () async throws -> String {
-        guard !isSampleMode else { return { "" } }
         let generation = sessionGeneration
         return { [weak self] in
             guard let self else { throw RailwayError.cancelled }
@@ -775,47 +765,18 @@ class AppState {
         return try await refresh.value
     }
 
-    // MARK: - Sample Mode
-
-    func enterSampleMode() {
-        invalidateSession(.sampleModeStarted)
-        // An earlier sign-in message must not show when sample mode ends.
-        signInError = nil
-        sessionNotice = nil
-        switchDataSource(to: SampleDataSource(), isSampleMode: true)
-    }
-
-    func exitSampleMode() {
-        guard isSampleMode else { return }
-        switchDataSource(to: RailwayClient(), isSampleMode: false)
-    }
-
-    /// Removes the projects of the earlier data source. `MainView` then loads the new projects.
-    private func switchDataSource(to source: any RailwayDataSource, isSampleMode: Bool) {
-        dataSource = source
-        latestProjectLoad += 1
-        alertSnapshot = nil
-        clearIncident()
-        self.isSampleMode = isSampleMode
-        projects = []
-        isLoading = false
-        pendingConfirmation = nil
-        clearError()
-        restartAutoRefresh()
-    }
-
     // MARK: - Incident
 
     /// Asks Railway for its platform status, at most one time in 5 minutes. The request has
-    /// no token. Sample mode sends no request and shows a sample incident. A failed check
-    /// keeps the last answer, because a network problem does not end an incident.
+    /// no token. A failed check keeps the last answer, because a network problem does not end
+    /// an incident.
     private func checkIncident() async {
         guard IncidentCheck.isDue(lastCheck: lastIncidentCheck, now: .now) else { return }
         lastIncidentCheck = .now
         let generation = incidentGeneration
         do {
             let found = try await dataSource.fetchOpenIncident()
-            // An answer of the earlier data source must not show for the new one.
+            // An answer of a sign-in that ended must not show.
             guard generation == incidentGeneration else { return }
             incident = found
         } catch {
@@ -872,10 +833,9 @@ class AppState {
         let alerts = snapshot.update(with: statuses, mutedProjectIds: mutedProjectIds)
         alertSnapshot = snapshot
         guard alertsEnabled, !alerts.isEmpty else { return }
-        let isSampleMode = isSampleMode
         Task {
             do {
-                try await AlertNotifier.send(alerts, isSampleMode: isSampleMode)
+                try await AlertNotifier.send(alerts)
             } catch {
                 errorMessage = "Topway cannot show an alert. \(error.localizedDescription)"
             }

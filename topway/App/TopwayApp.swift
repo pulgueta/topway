@@ -44,8 +44,8 @@ struct TopwayApp: App {
                     Task { await appState.loadProjects() }
                 }
                 .keyboardShortcut("r", modifiers: .command)
-                // A rejected token fails again on each refresh. The error screen offers
-                // Sign in again and sample data, as the Refresh button of the projects does.
+                // A rejected token fails again on each refresh. The error screen offers only
+                // Sign in again, and the projects header hides its Refresh button.
                 .disabled(!appState.isConfigured || appState.isTokenRejected || appState.isLoading)
             }
         }
