@@ -56,13 +56,24 @@ Provisioning profile "Mac Team Direct Provisioning Profile: com.pulgueta.topway"
 Make a manual profile instead:
 
 1. Open [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list) in your Apple Developer account.
-2. Open the identifier `com.pulgueta.topway`. Make sure that **Associated Domains** is on. The App Store build uses it too, so it is usually on.
+2. Open the identifier `com.pulgueta.topway`. Make sure that **Associated Domains** and **App Groups** are on. Apple then adds `7QNFW3929Z.*` to the App Groups of the profile.
 3. Go to **Profiles** and add a profile.
 4. Under **Distribution**, select **Developer ID**, then **Continue**.
 5. Select the App ID `com.pulgueta.topway`.
 6. Select the Developer ID Application certificate.
 7. For the name, type `Topway Developer ID`. The script uses this name. If you use a different name, set `DEVELOPER_ID_PROFILE_NAME` when you run the script on your Mac.
 8. Select **Generate**, then **Download**.
+
+The profile of the app must authorize the App Group `7QNFW3929Z.com.pulgueta.topway`. Without it, macOS still opens the app, but it clears the "entitlements validated" flag of the app, and the data protection Keychain then refuses the saved sign-in ([Apple: App Groups: macOS vs iOS](https://developer.apple.com/forums/thread/721701)). The release script stops when the profile does not authorize the group.
+
+A profile made before Topway 0.2 has no App Groups. Before the first release with the widget:
+
+1. Turn on **App Groups** for the identifier `com.pulgueta.topway`.
+2. Edit the profile `Topway Developer ID`, then **Save** and **Download** it again.
+3. Update `DEVELOPER_ID_PROFILE_BASE64` with the new profile, and copy it to the profiles folder of Xcode (below).
+4. Before you push the tag, test the upgrade on your Mac. Make a notarized build that changes no appcast, `NOTARY_KEYCHAIN_PROFILE=topway-notary scripts/release-direct.sh --skip-appcast v0.2`. It uses the notarytool keychain profile of [Make a release from your Mac](#make-a-release-from-your-mac). Install `build/release/Topway-0.2.dmg` over a signed-in Topway 0.1.1, open Topway and make sure that it is still signed in. If it shows the start screen, do not push the tag.
+
+The widget extension `com.pulgueta.topway.widget` needs no profile. It has only the sandbox and the App Group, and macOS 15 and later let an extension open the container of an App Group that starts with its Team ID. The widget does not use the Keychain. The script gives the profile only to the app.
 
 To use the profile on your Mac, copy it to the profiles folder of Xcode, with its UUID as the file name:
 
@@ -219,7 +230,7 @@ Each release needs a version number and a build number that are higher than the 
 
 ### Make a release with GitHub Actions
 
-1. Change the version and the build number of both targets. Both channels then show the same number. This command changes 0.1 (1) to 0.2 (2) in the 4 build configurations:
+1. Change the version and the build number of the three targets: the two apps and the widget. Both channels then show the same number, and the widget has the number of its app. This command changes 0.1 (1) to 0.2 (2) in the 6 build configurations:
 
    ```sh
    sed -i '' -e 's/MARKETING_VERSION = 0.1;/MARKETING_VERSION = 0.2;/' \
@@ -227,7 +238,7 @@ Each release needs a version number and a build number that are higher than the 
      topway.xcodeproj/project.pbxproj
    ```
 
-2. Make sure that the change is in 4 places. Each command must print `4`:
+2. Make sure that the change is in 6 places. Each command must print `6`:
 
    ```sh
    grep -c 'MARKETING_VERSION = 0.2;' topway.xcodeproj/project.pbxproj

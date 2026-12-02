@@ -2,7 +2,7 @@
 
 This file is for coding agents and for people who change Topway. It lists the rules and the gotchas that keep the app working. [ARCHITECTURE.md](ARCHITECTURE.md) explains the code, [DESIGN.md](DESIGN.md) has the screen rules, and [CONTRIBUTING.md](CONTRIBUTING.md) has the code rules.
 
-Topway is a native macOS menu bar app (SwiftUI) that talks directly to the Railway public GraphQL API. It has two builds: the Mac App Store build (`topway`) and the direct build (`topway-direct`), a notarized DMG with Sparkle updates. The Xcode project has one local package, `Packages/TopwayCore`. The only third-party package is Sparkle, and only the direct build links it. [Direct build](#direct-build) tells why.
+Topway is a native macOS menu bar app (SwiftUI) that talks directly to the Railway public GraphQL API. It has two builds: the Mac App Store build (`topway`) and the direct build (`topway-direct`), a notarized DMG with Sparkle updates. Both builds embed the widget extension `topway-widget`. The Xcode project has one local package, `Packages/TopwayCore`. The only third-party package is Sparkle, and only the direct build links it. [Direct build](#direct-build) tells why.
 
 ## Commands
 
@@ -20,8 +20,8 @@ open build/Build/Products/Debug/topway.app
 swift test --package-path Packages/TopwayCore
 
 # Format and lint
-swift format --in-place --recursive topway topway-direct Packages
-swift format lint --recursive --strict topway topway-direct Packages
+swift format --in-place --recursive topway topway-direct topway-widget Packages
+swift format lint --recursive --strict topway topway-direct topway-widget Packages
 
 # Make sure that the App Store archive has no Sparkle (CI runs it)
 scripts/check-app-store-build.sh
@@ -105,7 +105,7 @@ The direct build is a Developer ID app in a notarized DMG. Users download it fro
 - `Config/Direct.xcconfig` is the base configuration of the direct target. It includes `Config/OAuth.xcconfig` and sets `SPARKLE_PUBLIC_ED_KEY`, the public EdDSA key of Sparkle. With an empty key, `AppUpdater` does not start Sparkle and the Updates controls are off, as an empty OAuth client ID turns off the sign-in. The release script refuses an empty key. **Never commit the private key.**
 - Both targets have the product name `topway`, so the executable and `CFBundleName` are `topway`. The direct target sets `WRAPPER_NAME = topway-direct.app` and `PRODUCT_MODULE_NAME = topway_direct`, so the products are `topway.app` and `topway-direct.app`. Do not use a custom `CONFIGURATION_BUILD_DIR` to keep the products apart: a custom folder broke the package imports. The release renames the direct app to `Topway.app`.
 - Two copies of `com.pulgueta.topway` on one Mac, such as an unsigned build and the installed app, can stop the sign-in callback. [docs/direct-distribution.md](docs/direct-distribution.md#the-sign-in-does-not-come-back-to-the-app) tells how to remove the other copy.
-- A version tag `v<MARKETING_VERSION>` makes a release: [`.github/workflows/release-direct.yml`](.github/workflows/release-direct.yml) runs [`scripts/release-direct.sh`](scripts/release-direct.sh). Sparkle compares the build number (`CFBundleVersion`), so each release needs a higher `CURRENT_PROJECT_VERSION` in both targets.
+- A version tag `v<MARKETING_VERSION>` makes a release: [`.github/workflows/release-direct.yml`](.github/workflows/release-direct.yml) runs [`scripts/release-direct.sh`](scripts/release-direct.sh). Sparkle compares the build number (`CFBundleVersion`), so each release needs a higher `CURRENT_PROJECT_VERSION` in the three targets. The widget must have the version and the build number of its app, and the release script stops if they are different.
 
 ## A rejected token must never trap the user
 
@@ -195,6 +195,18 @@ Use `GlassConfirmationDialog` through `destructiveConfirmation(...)`. **Never us
 - To see the window again in development, delete the `UserDefaults` key `welcomeWindowShown` and launch. Give `defaults delete` the full path, because `defaults delete com.pulgueta.topway` changes the container file when it exists:
   - A signed build (sandboxed): `~/Library/Containers/com.pulgueta.topway/Data/Library/Preferences/com.pulgueta.topway.plist`
   - A build with `CODE_SIGNING_ALLOWED=NO` (not sandboxed): `~/Library/Preferences/com.pulgueta.topway.plist`
+
+## Widget
+
+[ARCHITECTURE.md](ARCHITECTURE.md#widget) has the data flow, and [DESIGN.md](DESIGN.md#widget) has the layout.
+
+- **The widget never calls Railway and has no token.** It reads only the `WidgetSnapshot` that the app writes to the App Group defaults. Never add a token, an ID or a variable value to the snapshot. [PRIVACY.md](PRIVACY.md) lists its names.
+- The App Group `7QNFW3929Z.com.pulgueta.topway` is in `topway/topway.entitlements`, `topway-direct/topway-direct.entitlements`, `topway-widget/topway-widget.entitlements` and `WidgetSnapshot.appGroupID`. Change them together. A macOS app group ID that starts with the Team ID needs no provisioning profile.
+- The App Group ID is the same text as the Keychain access group of the sign-in. A macOS app gets the Keychain access group of an app group only when a provisioning profile validates all its entitlements. **Do not give the widget a provisioning profile**, so it cannot read the sign-in. The release script gives the profile only to the `.app`.
+- Call `WidgetCenter.shared.reloadAllTimelines()` only when `WidgetSnapshot.needsReload(after:)` is `true`. WidgetKit limits the reloads, and by default auto-refresh loads every 30 seconds.
+- The widget target has the default isolation `MainActor`, as the app. WidgetKit calls `TimelineProvider` outside the main actor, so `HealthTimelineProvider` and `HealthEntry` are `nonisolated`.
+- The widget shows the symbols of the menu bar icon from `Health.symbolName`. Its words (`WidgetSnapshot.title`, `detail` and `moreFailingText`) are in `TopwayCore`, with tests.
+- Check the widget with a signed build. A build with no signature (`CODE_SIGNING_ALLOWED=NO`) has no entitlements, so it has no App Group and no sandbox.
 
 ## Problem reports
 

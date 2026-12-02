@@ -9,8 +9,9 @@ This page tells you where the Topway code goes and how data moves through the ap
 | Core | `Packages/TopwayCore` | Sends requests to Railway, and keeps the models and the rules. It does not use SwiftUI. |
 | App | `topway` | Shows the screens, and keeps the app state in `AppState`. |
 | Direct build | `topway-direct` | The Sparkle updater and the Updates setting. Only the direct build compiles it. See [Distribution](#distribution). |
+| Widget | `topway-widget` | The WidgetKit extension. It shows the health that the app writes to the App Group. See [Widget](#widget). |
 
-The app imports the core. The core never imports the app.
+The app and the widget import the core. The core never imports them.
 
 ### Core folders
 
@@ -28,6 +29,7 @@ The app imports the core. The core never imports the app.
 | `Reports` | `IssueReportLink`: the link to a GitHub issue form, with the `DeviceDetails` filled in. It has no token and no project data. |
 | `References` | Variable references, reference completion and the service graph. |
 | `Window` | `WindowSelection`: the item in the sidebar of the Topway window, and its rule after a reload. |
+| `Widget` | `WidgetSnapshot`: the health that the widget shows, its storage in the App Group, its words and the reload rule. |
 | `Environments`, `Settings`, `Domains`, `Databases`, `Metrics`, `Spend`, `Status` | The rules of the feature with the same name. `Settings` is for service settings, and `Status` is for the Railway incident banner. See [Feature notes](#feature-notes). |
 
 ### App folders
@@ -149,6 +151,17 @@ There is no alert for the first load, for the same deployment with the same stat
 - `UserDefaults` keeps `alertsEnabled` (off by default) and `mutedProjectIds`.
 - Launch at login uses `SMAppService.mainApp`. The system keeps that state, so Settings reads it each time.
 
+## Widget
+
+The widget extension `topway-widget` (`com.pulgueta.topway.widget`) is in `Contents/PlugIns` of both apps. It is sandboxed, with the App Group `7QNFW3929Z.com.pulgueta.topway` and no network entitlement. It never calls Railway and has no token. [DESIGN.md](DESIGN.md#widget) has the layout and the words.
+
+1. After each project load, `AppState.updateWidget(for:)` makes a `WidgetSnapshot`: the health, the number of services, the names of the failing services and their projects, the workspace name and the time. It writes the snapshot as JSON to `UserDefaults(suiteName: WidgetSnapshot.appGroupID)`, key `widgetSnapshot`.
+2. It calls `WidgetCenter.shared.reloadAllTimelines()` only when `needsReload(after:)` is `true`: for the first snapshot after launch, and when the health, the number of services, the failing services or the workspace change. A new time alone does not reload the widget, because WidgetKit limits the reloads.
+3. `HealthTimelineProvider` reads the snapshot. Its timeline asks again after 15 minutes, so the "Updated" time stays near when the health does not change. A failed load writes nothing, so the time shows the age of the data.
+4. A sign-out, an end of the sign-in and a launch with no sign-in remove the snapshot and reload the widget. The widget then tells the user to sign in.
+
+A click on the widget opens Topway. Topway registers no URL scheme, so the widget does not open the Topway window.
+
 ## Logs
 
 ### WebSocket client
@@ -257,6 +270,7 @@ Topway has two builds of the same sources. Both use the bundle ID `com.pulgueta.
 | Signature | Apple Distribution | Developer ID Application, notarized |
 | Info.plist and entitlements | `topway/Info.plist`, `topway/topway.entitlements` | `topway-direct/Info.plist`, `topway-direct/topway-direct.entitlements` |
 | Updates | The App Store | Sparkle 2.10.1, from `https://topway.pulgueta.com/appcast.xml` |
+| Widget | `topway-widget.appex` | `topway-widget.appex` |
 
 The App Store build must have no update code of its own (App Review Guideline 2.4.5). Xcode links a Swift package product to a target, not to a build configuration. Thus a second target keeps Sparkle out of the App Store product, with no custom script phase. [`scripts/check-app-store-build.sh`](scripts/check-app-store-build.sh) makes sure of this on the archive, and CI runs it.
 
@@ -290,7 +304,7 @@ Topway has no Dock icon (`LSUIElement`), so a scheduled update window can show b
 ### Release pipeline
 
 1. A version tag such as `v0.2` starts [`.github/workflows/release-direct.yml`](.github/workflows/release-direct.yml).
-2. [`scripts/release-direct.sh`](scripts/release-direct.sh) archives `topway-direct`, exports it with Developer ID, notarizes and staples `Topway.app`, makes `Topway-VERSION.dmg`, signs and notarizes the DMG, and adds the DMG to the appcast with the private EdDSA key.
+2. [`scripts/release-direct.sh`](scripts/release-direct.sh) archives `topway-direct`, exports it with Developer ID, examines the app and its widget, notarizes and staples `Topway.app`, makes `Topway-VERSION.dmg`, signs and notarizes the DMG, and adds the DMG to the appcast with the private EdDSA key.
 3. The workflow puts the DMG in a GitHub release, then opens a pull request for the appcast.
 4. The owner merges the pull request and deploys the website.
 

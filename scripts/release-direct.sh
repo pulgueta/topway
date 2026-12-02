@@ -11,7 +11,8 @@
 #      or RAILWAY_OAUTH_CLIENT_ID is empty, or if the tag is not v$MARKETING_VERSION.
 #   2. Archive with Developer ID signing and the Developer ID provisioning profile.
 #   3. Export the archive for Developer ID.
-#   4. Rename topway-direct.app to Topway.app, then examine its signature and its contents.
+#   4. Rename topway-direct.app to Topway.app, then examine its signature and its contents,
+#      also the widget extension.
 #   5. Notarize the app and staple the ticket to it.
 #   6. Make Topway-VERSION.dmg with Topway.app and a link to /Applications.
 #   7. Sign, notarize and staple the DMG, then examine it with Gatekeeper.
@@ -60,6 +61,8 @@ readonly EXPORTED_APP="topway-direct.app"
 readonly APP_NAME="Topway.app"
 readonly ASSOCIATED_DOMAIN="webcredentials:topway.pulgueta.com"
 readonly MACH_LOOKUP_KEY="com.apple.security.temporary-exception.mach-lookup.global-name"
+readonly WIDGET="topway-widget.appex"
+readonly APP_GROUP="$TEAM_ID.com.pulgueta.topway"
 readonly DOWNLOAD_URL_BASE="https://github.com/pulgueta/topway/releases/download"
 readonly LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 # generate_appcast keeps a copy of each app that it reads in this folder.
@@ -418,6 +421,36 @@ check_app() {
   public_key=$(plutil -extract SUPublicEDKey raw -o - "$app/Contents/Info.plist" 2>/dev/null || true)
   [[ -n "$public_key" ]] || die "SUPublicEDKey in the Info.plist of $APP_NAME is empty."
   ok "$APP_NAME has Sparkle.framework and a value for SUPublicEDKey."
+  check_widget "$app" "$entitlements"
+}
+
+# The widget reads the health that the app writes to the App Group, so the app and the widget
+# must both have the group. WidgetKit loads only a sandboxed extension, and an extension must
+# have the version of its app.
+check_widget() {
+  local app="$1" widget="$1/Contents/PlugIns/$WIDGET" entitlements="$work_dir/widget-entitlements.plist" groups key profile
+  [[ -d "$widget" ]] || die "$APP_NAME has no $WIDGET."
+  groups=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups' "$2" 2>/dev/null || true)
+  grep -qxF "    $APP_GROUP" <<<"$groups" || die "The entitlements of $APP_NAME do not have the App Group $APP_GROUP."
+  # macOS lets an app use an App Group that its profile does not authorize, but it then stops
+  # trusting all the entitlements of the app, and the data protection Keychain refuses the sign-in.
+  profile="$work_dir/embedded-profile.plist"
+  security cms -D -i "$app/Contents/embedded.provisionprofile" >"$profile" 2>/dev/null ||
+    die "$APP_NAME has no embedded provisioning profile that macOS can read."
+  groups=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.security.application-groups' "$profile" 2>/dev/null || true)
+  grep -qxF -e "    $APP_GROUP" -e "    $TEAM_ID.*" <<<"$groups" ||
+    die "The provisioning profile of $APP_NAME does not authorize the App Group $APP_GROUP. Turn on App Groups for $BUNDLE_ID, make the profile again and update DEVELOPER_ID_PROFILE_BASE64. See docs/direct-distribution.md."
+  codesign -d --entitlements - --xml "$widget" >"$entitlements" 2>/dev/null ||
+    die "codesign cannot read the entitlements of $WIDGET."
+  groups=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups' "$entitlements" 2>/dev/null || true)
+  grep -qxF "    $APP_GROUP" <<<"$groups" || die "The entitlements of $WIDGET do not have the App Group $APP_GROUP."
+  [[ "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.app-sandbox' "$entitlements" 2>/dev/null)" == "true" ]] ||
+    die "$WIDGET is not sandboxed, so WidgetKit does not load it."
+  for key in CFBundleShortVersionString CFBundleVersion; do
+    [[ "$(plutil -extract "$key" raw -o - "$widget/Contents/Info.plist")" == "$(plutil -extract "$key" raw -o - "$app/Contents/Info.plist")" ]] ||
+      die "$key of $WIDGET is not the same as in $APP_NAME. Change the version in the three targets."
+  done
+  ok "$APP_NAME has $WIDGET, with the App Group, the sandbox and the version of the app. The profile authorizes the App Group."
 }
 
 # Send a file to the Apple notary service and wait for the result.

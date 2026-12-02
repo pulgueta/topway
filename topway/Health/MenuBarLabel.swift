@@ -7,15 +7,7 @@ struct MenuBarLabel: View {
 
     var body: some View {
         // The menu bar shows only the icon. The title stays the accessibility label.
-        Label(accessibilityText, systemImage: symbolName)
-    }
-
-    private var symbolName: String {
-        switch health.health {
-        case .healthy: "tram.fill"
-        case .inProgress: "arrow.triangle.2.circlepath"
-        case .failing: "exclamationmark.triangle.fill"
-        }
+        Label(accessibilityText, systemImage: health.health.symbolName)
     }
 
     private var accessibilityText: String {

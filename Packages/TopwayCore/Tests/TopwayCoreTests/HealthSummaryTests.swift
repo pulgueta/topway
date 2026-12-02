@@ -69,6 +69,17 @@ struct HealthSummaryTests {
         #expect(summary.statusDescription == expected)
     }
 
+    @Test(
+        "Each health has the symbol of the menu bar icon, which the widget also shows",
+        arguments: [
+            (Health.healthy, "tram.fill"),
+            (.inProgress, "arrow.triangle.2.circlepath"),
+            (.failing, "exclamationmark.triangle.fill"),
+        ])
+    func symbolName(health: Health, expected: String) {
+        #expect(health.symbolName == expected)
+    }
+
     /// Makes a project with one production environment and one service for each status.
     private func makeProject(_ name: String, statuses: [String]) -> Project {
         let services = statuses.indices.map { Service(id: "\(name)-s\($0)", name: "s\($0)") }

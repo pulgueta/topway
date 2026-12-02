@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import TopwayCore
+import WidgetKit
 
 @MainActor
 @Observable
@@ -83,9 +84,11 @@ class AppState {
     var workspaceId: String = UserDefaults.standard.string(forKey: "workspaceId") ?? "" {
         didSet {
             UserDefaults.standard.set(workspaceId, forKey: "workspaceId")
-            // The projects of a different workspace must not cause false alerts.
+            // The projects of a different workspace must not cause false alerts, and the widget
+            // must not show them while the new workspace loads or after its load fails.
             if workspaceId != oldValue {
                 alertSnapshot = nil
+                removeWidgetSnapshot()
             }
         }
     }
@@ -150,6 +153,11 @@ class AppState {
     /// The last settled state of each service. It is `nil` before the first load of a sign-in
     /// or a workspace, so that load gives no alerts.
     private var alertSnapshot: AlertSnapshot?
+    /// The health that the widget shows, from the last project load. `nil` at launch, so the
+    /// first load reloads the widget.
+    private var widgetSnapshot: WidgetSnapshot?
+    /// The defaults of the App Group, which the widget reads.
+    private static let widgetDefaults = UserDefaults(suiteName: WidgetSnapshot.appGroupID)
     private var lastIncidentCheck: Date?
     /// The end of a sign-in increases it, so an answer of the earlier session is dropped.
     private var incidentGeneration = 0
@@ -187,6 +195,7 @@ class AppState {
         if tokens == nil, isMoveDone {
             UserDefaults.standard.removeObject(forKey: "workspaceId")
             workspaceId = ""
+            removeWidgetSnapshot()
         }
     }
 
@@ -259,6 +268,7 @@ class AppState {
             projects = fetchedProjects
             projectLoadFailed = false
             sendAlerts(for: fetchedProjects)
+            updateWidget(for: fetchedProjects)
             if let refreshFailureMessage, errorMessage == refreshFailureMessage {
                 errorMessage = nil
             }
@@ -503,6 +513,9 @@ class AppState {
             latestProjectLoad += 1
             projects = []
             alertSnapshot = nil
+            // The new sign-in can be a different account, so the widget must not keep the
+            // service and project names of the earlier one.
+            removeWidgetSnapshot()
             cancelRunningConfirmation()
             // A rejected token of the earlier sign-in no longer applies.
             clearError()
@@ -622,6 +635,7 @@ class AppState {
         cancelRunningConfirmation()
         clearError()
         stopAutoRefresh()
+        removeWidgetSnapshot()
     }
 
     /// Writes the tokens to the Keychain as one item.
@@ -852,6 +866,29 @@ class AppState {
                 errorMessage = "Topway cannot show an alert. \(error.localizedDescription)"
             }
         }
+    }
+
+    /// Writes the health for the widget after each load, so the widget gets a new time.
+    /// Reloads the widget only when it shows something different, because WidgetKit limits the
+    /// reloads.
+    private func updateWidget(for projects: [Project]) {
+        let workspaceName = account?.workspaces.first { $0.id == workspaceId }?.name
+        let snapshot = WidgetSnapshot(projects: projects, workspaceName: workspaceName, date: .now)
+        guard let defaults = Self.widgetDefaults else { return }
+        snapshot.save(to: defaults)
+        if snapshot.needsReload(after: widgetSnapshot) {
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+        widgetSnapshot = snapshot
+    }
+
+    /// With no sign-in, the widget tells the user to sign in.
+    private func removeWidgetSnapshot() {
+        if let defaults = Self.widgetDefaults {
+            WidgetSnapshot.remove(from: defaults)
+        }
+        widgetSnapshot = nil
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     // MARK: - Confirmation
