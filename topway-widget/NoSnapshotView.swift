@@ -1,7 +1,8 @@
 import SwiftUI
 import TopwayCore
 
-/// Shows before the first load, and after a sign-out: Topway removes the snapshot then.
+/// Shows before the first load, after a sign-out, and while a new sign-in or workspace loads:
+/// Topway removes the snapshot then.
 struct NoSnapshotView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -12,7 +13,7 @@ struct NoSnapshotView: View {
             Spacer(minLength: 0)
             Text("Open Topway")
                 .font(.headline)
-            Text("Sign in to see the health of your services.")
+            Text("Sign in and choose a workspace to see the health of your services.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .lineLimit(3)

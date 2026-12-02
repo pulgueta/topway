@@ -84,9 +84,11 @@ class AppState {
     var workspaceId: String = UserDefaults.standard.string(forKey: "workspaceId") ?? "" {
         didSet {
             UserDefaults.standard.set(workspaceId, forKey: "workspaceId")
-            // The projects of a different workspace must not cause false alerts.
+            // The projects of a different workspace must not cause false alerts, and the widget
+            // must not show them while the new workspace loads or after its load fails.
             if workspaceId != oldValue {
                 alertSnapshot = nil
+                removeWidgetSnapshot()
             }
         }
     }
@@ -511,6 +513,9 @@ class AppState {
             latestProjectLoad += 1
             projects = []
             alertSnapshot = nil
+            // The new sign-in can be a different account, so the widget must not keep the
+            // service and project names of the earlier one.
+            removeWidgetSnapshot()
             cancelRunningConfirmation()
             // A rejected token of the earlier sign-in no longer applies.
             clearError()
