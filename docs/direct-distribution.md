@@ -56,7 +56,7 @@ Provisioning profile "Mac Team Direct Provisioning Profile: com.pulgueta.topway"
 Make a manual profile instead:
 
 1. Open [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list) in your Apple Developer account.
-2. Open the identifier `com.pulgueta.topway`. Make sure that **Associated Domains** is on. The App Store build uses it too, so it is usually on.
+2. Open the identifier `com.pulgueta.topway`. Make sure that **Associated Domains** and **App Groups** are on. Apple then adds `7QNFW3929Z.*` to the App Groups of the profile.
 3. Go to **Profiles** and add a profile.
 4. Under **Distribution**, select **Developer ID**, then **Continue**.
 5. Select the App ID `com.pulgueta.topway`.
@@ -64,7 +64,16 @@ Make a manual profile instead:
 7. For the name, type `Topway Developer ID`. The script uses this name. If you use a different name, set `DEVELOPER_ID_PROFILE_NAME` when you run the script on your Mac.
 8. Select **Generate**, then **Download**.
 
-The widget extension `com.pulgueta.topway.widget` needs no profile. It has only the sandbox and the App Group `7QNFW3929Z.com.pulgueta.topway`, and a macOS app group ID that starts with the Team ID needs no profile. The script gives the profile only to the app. If the archive stops because the profile does not include `com.apple.security.application-groups`, turn on **App Groups** for the identifier `com.pulgueta.topway` and make the profile again. Apple then adds `7QNFW3929Z.*` to the profile. Update `DEVELOPER_ID_PROFILE_BASE64` with the new profile.
+The profile of the app must authorize the App Group `7QNFW3929Z.com.pulgueta.topway`. Without it, macOS still opens the app, but it clears the "entitlements validated" flag of the app, and the data protection Keychain then refuses the saved sign-in ([Apple: App Groups: macOS vs iOS](https://developer.apple.com/forums/thread/721701)). The release script stops when the profile does not authorize the group.
+
+A profile made before Topway 0.2 has no App Groups. Before the first release with the widget:
+
+1. Turn on **App Groups** for the identifier `com.pulgueta.topway`.
+2. Edit the profile `Topway Developer ID`, then **Save** and **Download** it again.
+3. Update `DEVELOPER_ID_PROFILE_BASE64` with the new profile, and copy it to the profiles folder of Xcode (below).
+4. After the release, install the update over the earlier version and make sure that Topway is still signed in.
+
+The widget extension `com.pulgueta.topway.widget` needs no profile. It has only the sandbox and the App Group, and macOS 15 and later let an extension open the container of an App Group that starts with its Team ID. The widget does not use the Keychain. The script gives the profile only to the app.
 
 To use the profile on your Mac, copy it to the profiles folder of Xcode, with its UUID as the file name:
 

@@ -428,10 +428,18 @@ check_app() {
 # must both have the group. WidgetKit loads only a sandboxed extension, and an extension must
 # have the version of its app.
 check_widget() {
-  local app="$1" widget="$1/Contents/PlugIns/$WIDGET" entitlements="$work_dir/widget-entitlements.plist" groups key
+  local app="$1" widget="$1/Contents/PlugIns/$WIDGET" entitlements="$work_dir/widget-entitlements.plist" groups key profile
   [[ -d "$widget" ]] || die "$APP_NAME has no $WIDGET."
   groups=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups' "$2" 2>/dev/null || true)
   grep -qxF "    $APP_GROUP" <<<"$groups" || die "The entitlements of $APP_NAME do not have the App Group $APP_GROUP."
+  # macOS lets an app use an App Group that its profile does not authorize, but it then stops
+  # trusting all the entitlements of the app, and the data protection Keychain refuses the sign-in.
+  profile="$work_dir/embedded-profile.plist"
+  security cms -D -i "$app/Contents/embedded.provisionprofile" >"$profile" 2>/dev/null ||
+    die "$APP_NAME has no embedded provisioning profile that macOS can read."
+  groups=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.security.application-groups' "$profile" 2>/dev/null || true)
+  grep -qxF -e "    $APP_GROUP" -e "    $TEAM_ID.*" <<<"$groups" ||
+    die "The provisioning profile of $APP_NAME does not authorize the App Group $APP_GROUP. Turn on App Groups for $BUNDLE_ID, make the profile again and update DEVELOPER_ID_PROFILE_BASE64. See docs/direct-distribution.md."
   codesign -d --entitlements - --xml "$widget" >"$entitlements" 2>/dev/null ||
     die "codesign cannot read the entitlements of $WIDGET."
   groups=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups' "$entitlements" 2>/dev/null || true)
@@ -442,7 +450,7 @@ check_widget() {
     [[ "$(plutil -extract "$key" raw -o - "$widget/Contents/Info.plist")" == "$(plutil -extract "$key" raw -o - "$app/Contents/Info.plist")" ]] ||
       die "$key of $WIDGET is not the same as in $APP_NAME. Change the version in the three targets."
   done
-  ok "$APP_NAME has $WIDGET, with the App Group, the sandbox and the version of the app."
+  ok "$APP_NAME has $WIDGET, with the App Group, the sandbox and the version of the app. The profile authorizes the App Group."
 }
 
 # Send a file to the Apple notary service and wait for the result.
