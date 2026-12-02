@@ -144,8 +144,8 @@ class AppState {
     /// Only the latest metrics load may show an error. A newer load replaces an earlier one.
     private var latestMetricsLoad = 0
     private var latestSpendLoad = 0
-    /// True when the latest project load ended with an error. A failure in another screen,
-    /// such as usage, does not set it.
+    /// True after a project load ended with an error, until a load succeeds or the user starts
+    /// a new load. A failure in another screen, such as usage, does not set it.
     private(set) var projectLoadFailed = false
     /// The last settled state of each service. It is `nil` before the first load of a sign-in
     /// or a workspace, so that load gives no alerts.
@@ -237,9 +237,11 @@ class AppState {
         }
 
         isLoading = true
-        projectLoadFailed = false
+        // A background refresh keeps the failure, so the window keeps its recovery screen
+        // until a load succeeds.
         if !keepingError {
             errorMessage = nil
+            projectLoadFailed = false
         }
         // Not awaited, so a slow status answer does not delay the projects.
         Task { await checkIncident() }
@@ -255,6 +257,7 @@ class AppState {
             }
             guard load == latestProjectLoad else { return }
             projects = fetchedProjects
+            projectLoadFailed = false
             sendAlerts(for: fetchedProjects)
             if let refreshFailureMessage, errorMessage == refreshFailureMessage {
                 errorMessage = nil
