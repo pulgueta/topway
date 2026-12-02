@@ -6,11 +6,14 @@ import TopwayCore
 /// This view owns the steps below the projects list: the tabs, the variable editor and the logs.
 struct ServiceView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.windowKind) private var windowKind
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let service: Service
     let project: Project
-    let onDismiss: () -> Void
+    /// Goes back to the projects. `nil` removes the back button, in the detail area of the
+    /// Topway window, where the sidebar selects the service.
+    let onDismiss: (() -> Void)?
     let onDeleteService: () async -> Void
 
     @State private var destination: ServiceDestination = .overview
@@ -29,7 +32,7 @@ struct ServiceView: View {
     init(
         service: Service,
         project: Project,
-        onDismiss: @escaping () -> Void,
+        onDismiss: (() -> Void)?,
         onDeleteService: @escaping () async -> Void
     ) {
         self.service = service
@@ -119,13 +122,13 @@ struct ServiceView: View {
         }
         // Escape goes back one step.
         .onExitCommand {
-            if appState.pendingConfirmation != nil {
+            if appState.pendingConfirmation(in: windowKind) != nil {
                 appState.cancelConfirmation()
             } else if destination != .overview {
                 appState.clearError()
                 show(.overview)
             } else {
-                onDismiss()
+                onDismiss?()
             }
         }
     }
@@ -136,7 +139,7 @@ struct ServiceView: View {
         // The header is above the tab, not on it, so no row can scroll under it.
         VStack(spacing: 0) {
             VStack(spacing: 0) {
-                ScreenHeader(title: service.name, backTitle: "Projects", onBack: { onDismiss() }) {
+                ScreenHeader(title: service.name, backTitle: "Projects", onBack: onDismiss) {
                     ServiceMenu(
                         serviceName: service.name,
                         isRedeploying: isRedeploying,
@@ -165,9 +168,7 @@ struct ServiceView: View {
                 ContentUnavailableView(
                     "No environments",
                     systemImage: "square.stack.3d.up",
-                    description: Text(
-                        "This project has no environments. Go back to Projects and select "
-                            + "Manage > Environments.")
+                    description: Text(noEnvironmentsMessage)
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -218,6 +219,19 @@ struct ServiceView: View {
         }
     }
 
+    /// The Topway window has no Manage menu for the project, so its text names the menu bar
+    /// window.
+    private var noEnvironmentsMessage: String {
+        switch windowKind {
+        case .menuBar:
+            "This project has no environments. Go back to Projects and select "
+                + "Manage > Environments."
+        case .topway:
+            "This project has no environments. To add one, open Topway in the menu bar and "
+                + "select Manage > Environments for this project."
+        }
+    }
+
     // MARK: - Actions
 
     private func show(_ newDestination: ServiceDestination) {
@@ -237,7 +251,10 @@ struct ServiceView: View {
         variables = []
         projectVariables = nil
         areVariablesKnown = false
-        appState.cancelConfirmation()
+        // A dialog of the other window belongs to that window.
+        if appState.pendingConfirmation(in: windowKind) != nil {
+            appState.cancelConfirmation()
+        }
         destination = .overview
         selectedEnvironmentId = selection
     }
@@ -284,7 +301,7 @@ struct ServiceView: View {
                 actionTitle: "Redeploy",
                 environmentName: selectedEnvironmentName,
                 perform: { await redeployService() }
-            ))
+            ), in: windowKind)
     }
 
     private func confirmDeleteService() {
@@ -300,7 +317,7 @@ struct ServiceView: View {
                 targetName: service.name,
                 environmentName: project.productionEnvironmentName,
                 perform: { await onDeleteService() }
-            ))
+            ), in: windowKind)
     }
 
     /// Starts a redeploy, then shows the Deployments tab with the new deployment.

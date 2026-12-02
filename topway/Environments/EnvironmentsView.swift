@@ -5,6 +5,7 @@ import TopwayCore
 /// The list comes from `appState.projects`, so it shows each change after the reload.
 struct EnvironmentsView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.windowKind) private var windowKind
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let projectId: String
@@ -70,7 +71,7 @@ struct EnvironmentsView: View {
         }
         // Escape goes back one step.
         .onExitCommand {
-            if appState.pendingConfirmation != nil {
+            if appState.pendingConfirmation(in: windowKind) != nil {
                 appState.cancelConfirmation()
             } else {
                 onDismiss()
@@ -120,7 +121,7 @@ struct EnvironmentsView: View {
                 targetName: environment.name,
                 environmentName: environment.name,
                 perform: { _ = await appState.deleteEnvironment(environmentId: environment.id) }
-            ))
+            ), in: windowKind)
     }
 }
 

@@ -5,6 +5,7 @@ import TopwayCore
 /// template of Railway.
 struct AddServiceView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.windowKind) private var windowKind
 
     let projectId: String
     let projectName: String
@@ -67,7 +68,7 @@ struct AddServiceView: View {
         .onDisappear { waitTask?.cancel() }
         // Escape obeys the same rule as Cancel.
         .onExitCommand {
-            if appState.pendingConfirmation != nil {
+            if appState.pendingConfirmation(in: windowKind) != nil {
                 appState.cancelConfirmation()
             } else {
                 cancel()
@@ -251,7 +252,7 @@ struct AddServiceView: View {
                 actionTitle: "Add database",
                 environmentName: environment.name,
                 perform: { await startDatabase(template, environmentId: environment.id) }
-            ))
+            ), in: windowKind)
     }
 
     /// Runs in the dialog only until Railway answers the deploy request. The wait for

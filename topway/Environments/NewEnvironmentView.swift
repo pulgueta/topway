@@ -5,6 +5,7 @@ import TopwayCore
 /// that the user selects.
 struct NewEnvironmentView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.windowKind) private var windowKind
 
     let projectId: String
     let projectName: String
@@ -44,7 +45,7 @@ struct NewEnvironmentView: View {
         }
         // Escape obeys the same rule as Cancel.
         .onExitCommand {
-            if appState.pendingConfirmation != nil {
+            if appState.pendingConfirmation(in: windowKind) != nil {
                 appState.cancelConfirmation()
             } else {
                 cancel()
@@ -155,7 +156,7 @@ struct NewEnvironmentView: View {
                     + "in \(projectName). The services then deploy, and Railway bills their usage.",
                 actionTitle: "Create environment",
                 perform: { await create(name: cleanName, sourceEnvironmentId: sourceId) }
-            ))
+            ), in: windowKind)
     }
 
     private func create(name: String, sourceEnvironmentId: String?) async {

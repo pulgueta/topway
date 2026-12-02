@@ -19,6 +19,9 @@ class AppState {
     /// `true` while `errorMessage` says that Railway did not accept the token.
     private(set) var isTokenRejected = false
     var pendingConfirmation: ConfirmationRequest?
+    /// The window where the user asked for `pendingConfirmation`. Only that window shows the
+    /// dialog.
+    private(set) var confirmationWindow: WindowKind = .menuBar
     var isRunningConfirmation = false
     /// The open incident that Railway reports. `nil` with no incident and before the
     /// first check.
@@ -844,13 +847,26 @@ class AppState {
 
     // MARK: - Confirmation
 
-    /// Runs the action at once for low harm. Other levels wait for the user in the dialog.
-    func confirm(_ request: ConfirmationRequest) {
+    /// Runs the action at once for low harm. Other levels wait for the user in the dialog, in
+    /// the window where the user asked.
+    func confirm(_ request: ConfirmationRequest, in window: WindowKind) {
         guard request.harm.needsDialog else {
             Task { await request.perform() }
             return
         }
+        // The dialog disables its own window, so only the other window can ask now. The
+        // running dialog closes when its action ends, and it would close this one too.
+        guard !isRunningConfirmation else {
+            errorMessage = "An action in the other window is in progress. Try again when it ends."
+            return
+        }
         pendingConfirmation = request
+        confirmationWindow = window
+    }
+
+    /// The confirmation that `window` shows. It is `nil` when the other window shows it.
+    func pendingConfirmation(in window: WindowKind) -> ConfirmationRequest? {
+        confirmationWindow == window ? pendingConfirmation : nil
     }
 
     func cancelConfirmation() {

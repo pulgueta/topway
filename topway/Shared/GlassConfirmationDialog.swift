@@ -2,7 +2,7 @@ import SwiftUI
 import TopwayCore
 
 /// A confirmation that shows as a Liquid Glass card above a dimmed backdrop, in the
-/// menu bar window.
+/// window where the user asked for it: the menu bar window or the Topway window.
 ///
 /// Do not use `confirmationDialog` or `alert`. They open a separate window and take the
 /// key focus, and that closes the `MenuBarExtra(.window)` window. Show this dialog with the

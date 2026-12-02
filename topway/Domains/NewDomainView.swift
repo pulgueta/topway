@@ -5,6 +5,7 @@ import TopwayCore
 /// records that the user must set.
 struct NewDomainView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.windowKind) private var windowKind
 
     let service: Service
     let projectId: String
@@ -41,7 +42,7 @@ struct NewDomainView: View {
         }
         // Escape obeys the same rule as Cancel.
         .onExitCommand {
-            if appState.pendingConfirmation != nil {
+            if appState.pendingConfirmation(in: windowKind) != nil {
                 appState.cancelConfirmation()
             } else {
                 cancel()
@@ -134,7 +135,7 @@ struct NewDomainView: View {
                 actionTitle: "Add domain",
                 environmentName: environmentName,
                 perform: { await add(cleanName) }
-            ))
+            ), in: windowKind)
     }
 
     private func add(_ cleanName: String) async {

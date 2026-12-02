@@ -2,8 +2,9 @@ import SwiftUI
 
 extension View {
     /// Shows a Liquid Glass confirmation above this view, and stops input to this view
-    /// while the dialog is open. Use it on a view that fills the menu bar window, so the
-    /// dimmed backdrop covers all content.
+    /// while the dialog is open. Use it on a view that fills its window, so the dimmed
+    /// backdrop covers all content. Each window shows only its own confirmation
+    /// (`AppState.pendingConfirmation(in:)`).
     func destructiveConfirmation(
         request: ConfirmationRequest?,
         isLoading: Bool = false,

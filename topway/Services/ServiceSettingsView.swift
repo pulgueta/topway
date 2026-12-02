@@ -5,6 +5,7 @@ import TopwayCore
 /// environment. **Save changes** sends only the settings that the user changed.
 struct ServiceSettingsView: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.windowKind) private var windowKind
 
     let service: Service
     let environmentId: String
@@ -189,7 +190,7 @@ struct ServiceSettingsView: View {
                 actionTitle: "Save changes",
                 environmentName: environmentName,
                 perform: { await save(changes) }
-            ))
+            ), in: windowKind)
     }
 
     private func save(_ changes: ServiceSettingsChanges) async {
