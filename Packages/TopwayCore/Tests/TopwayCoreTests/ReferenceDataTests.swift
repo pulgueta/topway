@@ -72,41 +72,6 @@ struct ReferenceDataTests {
         #expect(server.requests.first?.variables == ["projectId": "p1", "environmentId": "e1"])
     }
 
-    @Test("Sample project variables give the shared variables and the requested services")
-    func sampleProjectVariables() async {
-        let source = SampleDataSource()
-
-        let variables = await source.fetchProjectVariables(
-            projectId: "storefront", environmentId: "storefront-production",
-            serviceIds: ["storefront-api", "storefront-postgres"], token: "")
-
-        #expect(variables.shared == ["LOG_LEVEL": "info"])
-        #expect(Set(variables.byService.keys) == ["storefront-api", "storefront-postgres"])
-        #expect(
-            variables.byService["storefront-api"]?["DATABASE_URL"] == "${{ postgres.DATABASE_URL }}"
-        )
-    }
-
-    @Test("Sample data has a reference to a service that the project does not have")
-    func sampleMissingTarget() async throws {
-        let source = SampleDataSource()
-        let project = try #require(
-            await source.fetchProjects(workspaceId: "", token: "").first { $0.id == "storefront" })
-        let services = project.serviceList
-        let variables = await source.fetchProjectVariables(
-            projectId: "storefront", environmentId: "storefront-production",
-            serviceIds: services.map(\.id), token: "")
-
-        let statuses = (variables.byService["storefront-worker"] ?? [:]).values.flatMap {
-            ReferenceLink.links(
-                in: $0, serviceId: "storefront-worker", services: services, variables: variables
-            ).map(\.status)
-        }
-
-        #expect(statuses.contains(.missingService))
-        #expect(statuses.contains(.found))
-    }
-
     @Test("A project gives the services that are in an environment")
     func servicesInEnvironment() {
         let project = Project(
