@@ -21,7 +21,7 @@ jobs:
       - name: Check that the App Store build has no Sparkle
         run: scripts/check-app-store-build.sh
       - name: Check format
-        run: swift format lint --recursive --strict topway topway-direct Packages
+        run: swift format lint --recursive --strict topway topway-direct topway-widget Packages
 
   web:
     runs-on: ubuntu-latest
