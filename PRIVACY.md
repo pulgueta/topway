@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last update: 2026-11-20
+Last update: 2026-12-02
 
 Topway is a macOS menu bar app for Railway. **Topway collects no data.**
 
@@ -22,15 +22,16 @@ This policy is for the two builds of Topway: the Mac App Store build, and the di
 | The ID of the selected workspace | The app settings (`UserDefaults`) | **Settings > Account > Sign out…** |
 | Your settings: auto-refresh, alerts and muted projects | The app settings (`UserDefaults`) | Delete the app and its data. |
 | A record that the welcome window showed one time | The app settings (`UserDefaults`) | Delete the app and its data. |
+| The health for the widget: the overall health, the number of services, the names of the failing services and of their projects, the name of the workspace, and the time of the last load | The App Group container of Topway (`7QNFW3929Z.com.pulgueta.topway`) on your Mac. Topway and its widget share it. | **Settings > Account > Sign out…** |
 | Direct build only: your update choices and the time of the last update check | The app settings (`UserDefaults`) | Delete the app and its data. |
 
-Your name, your email, the names of your workspaces, and your projects, services, variables, deployments and logs stay in memory. Topway does not write them to disk.
+Your name, your email, the names of your workspaces, and your projects, services, variables, deployments and logs stay in memory. Topway does not write them to disk, with one exception: the health for the widget in the table above. It has names only, and no token, no ID and no variable.
 
 An earlier build of Topway kept a Railway API token in the Keychain. Topway removes that token at launch and does not use it.
 
 ## Where Topway sends data
 
-The App Store build connects only to the Railway API (`backboard.railway.com`), through HTTPS and secure WebSockets. The direct build connects to the same API, and also to the hosts in [Updates of the direct build](#updates-of-the-direct-build).
+The App Store build connects only to the Railway API (`backboard.railway.com`), through HTTPS and secure WebSockets. The direct build connects to the same API, and also to the hosts in [Updates of the direct build](#updates-of-the-direct-build). The widget connects to nothing: it reads only the health on your Mac, and it sends nothing.
 
 ### Sign in with Railway
 

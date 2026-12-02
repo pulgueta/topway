@@ -38,7 +38,7 @@ When you change a screen, follow the rules below, do the [manual checks](#manual
 
 Apple permits a label only when the user can complete all common tasks with that feature. See the [overview of Accessibility Nutrition Labels](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/overview-of-accessibility-nutrition-labels).
 
-The maintainer did the manual checks on a running app on 2026-11-12, and all checks passed. The recommendations come from the code and from these checks. **The welcome window changed after these checks** (the neutral style of 2026-11-13), so do checks 1 and 3 on it again. **The Topway window is new after these checks** (2026-12-02), so do all checks on it.
+The maintainer did the manual checks on a running app on 2026-11-12, and all checks passed. The recommendations come from the code and from these checks. **The welcome window changed after these checks** (the neutral style of 2026-11-13), so do checks 1 and 3 on it again. **The Topway window and the widget are new after these checks** (2026-12-02), so do all checks on them.
 
 | Label (Mac) | Recommendation | Reason |
 |---|---|---|
@@ -60,6 +60,7 @@ Each check must work for all of these tasks:
 
 - First launch: the welcome window, **Skip**, **Back**, **Continue** and **Done**.
 - Open Topway from the menu bar and read the health.
+- Read the health in the widget, small and medium, then click it to open Topway.
 - Open the Topway window (**Open window** or Command-0). Select **Usage and cost** or a service in the sidebar, and do the service tasks below in the detail area.
 - The start screen: **Sign in with Railway** and **Try again**. In a build with no OAuth client ID, **Read the build guide**. Choose a workspace after the sign-in.
 - Settings: **Account**, **Workspace**, **Sign out…**, auto refresh, alerts, launch at login and Help.
@@ -100,6 +101,7 @@ Each check must work for all of these tasks:
 - **Keyboard.** `onExitCommand` in `MainView`, `TopwayWindow`, `ServiceView`, `AddServiceView`, `EnvironmentsView`, `NewEnvironmentView`, `NewDomainView` and `ServiceLinksView` goes back one step.
 - **Charts and usage.** `MetricCard` reads the name, the latest value and the highest value as one item, and hides the chart, which only shows the trend of the same values. `SpendSummary` reads the cost, its period and the days left as one item. The limit bar reads the limit amounts and, for example, "50 percent of the limit".
 - **Incident banner.** `IncidentBanner` is a group with the label "Railway incident". It announces each incident one time, because it shows with no user action. An incident that starts while the window is closed is said when the window opens.
+- **Widget.** The health, its detail and the time read as one item, for example "Failing, 2 services failing, Updated 5 minutes ago". Each failing service reads with its project. The symbol is hidden. The widget has no buttons. The words come from `WidgetSnapshot`, with tests in `WidgetSnapshotTests`.
 - **Welcome window.** Each headline is a header, and the VoiceOver focus goes to the new headline when the page changes. The page indicator reads "Page 2 of 4", and the pages that do not show are hidden. Each copy of the app is one image with a short description. Its buttons take no clicks and no focus (`focusable(false)`), so VoiceOver, Voice Control, Tab and Space do not get to them. A test on all four pages confirmed this. The arrow keys change the page also when Full Keyboard Access is off.
 
 #### Dark Interface
@@ -110,7 +112,7 @@ All colors are system colors, hierarchical styles (`.secondary`, `.tertiary`), t
 
 | Item | Sign other than color |
 |---|---|
-| Menu bar health | Three symbols: tram, arrows, warning triangle. On welcome page 2, also the text **Healthy**, **In progress** and **Failed**. |
+| Menu bar health | Three symbols: tram, arrows, warning triangle. On welcome page 2, also the text **Healthy**, **In progress** and **Failed**. In the widget, also the text **Healthy**, **In progress** and **Failing**. |
 | Muted project, open project | A bell with a line. The direction of the chevron. |
 | Deployment status | The status text next to the colored dot. |
 | Log levels and connection | A triangle for a warning, an octagon for an error. A different symbol and text for each connection state. |
@@ -150,6 +152,7 @@ Topway has one custom animation, `Animation.screenChange` (0.2 seconds).
 - **White text on the red confirm button.** The system draws the prominent button of a destructive dialog. Check 4 must show its contrast in the two appearances.
 - **Secondary text.** Dates, counts, hints and the **Add service** row use `.secondary`. The system makes it stronger with Increase Contrast.
 - **Welcome images.** Pages 1 to 3 of the welcome window show bundled images of the app. The images do not change with Increase Contrast. For example, the selected **Deployments** tab label is 3.89:1. This is accepted: each image is a picture of the app with a VoiceOver description, and WCAG 1.4.3 does not apply the contrast minimum to text that is part of a picture with significant other visual content. The headline, the message and the notes of each page are live text, and they change with Increase Contrast.
+- **Yellow symbol in the widget.** In the light appearance, the yellow symbol of the in-progress state has low contrast. The title **In progress** gives the state as text, so the symbol only decorates.
 - **Menu bar name for Voice Control.** The icon has no visible text, and its name changes with the health. "Click Topway" can fail when the health is not healthy. "Show numbers" always works.
 - **No main menu.** Topway has no Dock icon and no visible main menu (`LSUIElement`). All actions are in the menu bar window, the Topway window and Settings. The Topway window is not in the app switcher.
 
@@ -164,6 +167,7 @@ Do each check with a Railway account for all [common tasks](#common-tasks), also
    - VoiceOver says an error when an action fails. To make an error, turn off the network while you are signed in.
    - Do the same in the Settings window.
    - In the Topway window, VoiceOver reads the sidebar rows, the section of each project and the screen in the detail area. A dialog shows only in the window where you acted.
+   - Add the widget to the desktop in the small and the medium size. VoiceOver reads the health, the detail and the time, then each failing service with its project.
    - In the welcome window (delete the `welcomeWindowShown` key and launch), VoiceOver reads the headline, the message, the picture as one item, and the buttons. After **Continue**, it reads the new headline.
 2. **Voice Control.** Turn it on in **System Settings > Accessibility > Voice Control**. Say "Show names", then "Show numbers".
    - Each button, menu, tab and field has a name and a number.

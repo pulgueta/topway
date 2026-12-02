@@ -64,6 +64,8 @@ Make a manual profile instead:
 7. For the name, type `Topway Developer ID`. The script uses this name. If you use a different name, set `DEVELOPER_ID_PROFILE_NAME` when you run the script on your Mac.
 8. Select **Generate**, then **Download**.
 
+The widget extension `com.pulgueta.topway.widget` needs no profile. It has only the sandbox and the App Group `7QNFW3929Z.com.pulgueta.topway`, and a macOS app group ID that starts with the Team ID needs no profile. The script gives the profile only to the app. If the archive stops because the profile does not include `com.apple.security.application-groups`, turn on **App Groups** for the identifier `com.pulgueta.topway` and make the profile again. Apple then adds `7QNFW3929Z.*` to the profile. Update `DEVELOPER_ID_PROFILE_BASE64` with the new profile.
+
 To use the profile on your Mac, copy it to the profiles folder of Xcode, with its UUID as the file name:
 
 ```sh
@@ -219,7 +221,7 @@ Each release needs a version number and a build number that are higher than the 
 
 ### Make a release with GitHub Actions
 
-1. Change the version and the build number of both targets. Both channels then show the same number. This command changes 0.1 (1) to 0.2 (2) in the 4 build configurations:
+1. Change the version and the build number of the three targets: the two apps and the widget. Both channels then show the same number, and the widget has the number of its app. This command changes 0.1 (1) to 0.2 (2) in the 6 build configurations:
 
    ```sh
    sed -i '' -e 's/MARKETING_VERSION = 0.1;/MARKETING_VERSION = 0.2;/' \
@@ -227,7 +229,7 @@ Each release needs a version number and a build number that are higher than the 
      topway.xcodeproj/project.pbxproj
    ```
 
-2. Make sure that the change is in 4 places. Each command must print `4`:
+2. Make sure that the change is in 6 places. Each command must print `6`:
 
    ```sh
    grep -c 'MARKETING_VERSION = 0.2;' topway.xcodeproj/project.pbxproj

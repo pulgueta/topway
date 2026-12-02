@@ -1,6 +1,6 @@
 # Design
 
-These are the design rules of the Topway menu bar window, the Topway window and the welcome window. Read them before you change a screen.
+These are the design rules of the Topway menu bar window, the Topway window, the widget and the welcome window. Read them before you change a screen.
 
 ## Direction
 
@@ -206,6 +206,22 @@ The Topway window (`topway/App/Window`) shows the projects with more space than 
 - The project actions (the **Manage** menu, **Add service**, **New project**) stay in the menu bar window.
 - Keyboard: the arrow keys move the selection in the sidebar, and Tab goes to the detail area. VoiceOver reads a service row with its project, for example "web, shop".
 
+## Widget
+
+The widget (`topway-widget`) shows the health of the menu bar icon on the desktop or in Notification Center. It has the small and the medium size. It has no buttons: a click opens Topway.
+
+| State | Small | Medium |
+|---|---|---|
+| Health | The symbol of the menu bar icon, the workspace name, the health (**Healthy**, **In progress** or **Failing**), a detail and the time. | The same on the leading side. On the trailing side, the first 3 failing services, each with its project, then "2 more". With no failing service: "No failing services". |
+| No data | **Open Topway** and "Sign in to see the health of your services." | The same. |
+
+- The detail has the words of the menu bar icon: "Build or deploy in progress" or "2 services failing". When all is healthy, it gives the number of services, for example "8 services". A service counts one time in each environment, as in the menu bar.
+- The time line is "Updated now", "Updated 5 minutes ago" or "Updated yesterday". The text changes by itself.
+- Only the symbol has a color: green for healthy, yellow for in progress and red for failing, the colors of the deployment status. The title says the health, so the color is not the only sign. Text uses the primary and the secondary style.
+- The background is the system fill of a widget (`.fill.tertiary`), and the symbol is accentable (`widgetAccentable`). Thus the system can draw the widget in the light, dark, tinted and clear styles.
+- VoiceOver reads the health, the detail and the time as one item. It reads each failing service with its project. The symbol is hidden.
+- The words are in `WidgetSnapshot` (`TopwayCore`), with tests.
+
 ## Welcome window
 
 Topway has no Dock icon, so at launch a new user sees nothing. At the first launch, the **Welcome to Topway** window (`topway/App/Welcome`) shows four pages. They tell what Topway does and where the menu bar icon is. The window does not show again.
@@ -226,7 +242,7 @@ The last page also has the hint for a full menu bar ("If you cannot see the icon
 - Pages 1 to 3 show bundled images (`WelcomeProjects`, `WelcomeHealth` and `WelcomeDeployments` in `topway/Assets.xcassets`). They show the views of the app with invented data, never the data of a real account. Each image is the stage area inside `stageInset` (384 × 420 points, at 2x), with a light and a dark variant for the color of the stage. The images do not change when the app changes. [AGENTS.md](AGENTS.md#welcome-window) tells how to make them again.
 - Page 4 is a copy made with the views of the app (`MenuBarLabel`, `SettingsButton`, `ActionBar`, `ScreenLayout`). It needs no data, it is sharp at each scale, and it changes when the app changes.
 - The welcome window does not make an `AppState`, because `AppState.init` changes the Keychain and `UserDefaults`. `ProjectsHeader` and `StartView` read `AppState`, so `FragmentProjectsHeader` and `StartFragment` copy their parts. If you change one of these views, change its copy too.
-- The icon states on page 2 are in the image `WelcomeHealth`. When the symbols of `MenuBarLabel` change, make the image again.
+- The icon states on page 2 are in the image `WelcomeHealth`. When the symbols of `MenuBarLabel` (`Health.symbolName`) change, make the image again.
 - A copy is a picture. It does not take clicks (`allowsHitTesting(false)`) or keyboard focus (`focusable(false)`). VoiceOver reads it as one image with a short description (`WelcomePage.pictureDescription`). The element ignores its children, so VoiceOver does not offer the buttons of the copy as actions.
 - A copy has the true width of the menu bar window (360 points). The stage cuts it at the bottom edge, and cuts the copy of the menu bar at the trailing edge, as the edge of the screen. Only the copy of the current page is on the stage.
 

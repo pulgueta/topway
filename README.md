@@ -9,7 +9,7 @@ Topway puts your Railway projects in the macOS menu bar. You can check your serv
 - **Variables**: Show, copy and edit variables. Topway checks each reference, such as `${{ postgres.DATABASE_URL }}`, and helps you insert new ones. **Copy all** gives you the variables in `.env` format.
 - **Deployments and logs**: Restart, redeploy, roll back, cancel or remove a deployment. Read the build and deploy logs live.
 - **Metrics and cost**: See CPU, memory and network charts for the last hour, 6 hours or 24 hours. See the cost of the current billing period, as Railway reports it. It is not your invoice.
-- **Health and alerts**: The menu bar icon shows the health of all services. Turn on alerts to get a notification when a deployment fails, a service crashes or a service recovers. You can mute a project.
+- **Health and alerts**: The menu bar icon shows the health of all services. The Topway widget shows the same health on the desktop or in Notification Center, with the names of the failing services. Turn on alerts to get a notification when a deployment fails, a service crashes or a service recovers. You can mute a project.
 - **Service links**: See which services use the variables of other services.
 - **Railway incidents**: A banner tells you when Railway reports an open incident.
 - **Topway window**: Open your projects in a window with a sidebar, with more space for logs and variables. Select **Open window** at the bottom of the menu bar window, or press Command-0 while Topway is open.
@@ -94,4 +94,4 @@ Issues are public. Do not paste a Railway token, your Workspace ID or the values
 
 ## Privacy
 
-Topway collects no data. It keeps your sign-in in the Keychain. The App Store build connects only to Railway. The direct build also checks `topway.pulgueta.com` for updates and downloads them from GitHub. Read the [privacy policy](PRIVACY.md).
+Topway collects no data. It keeps your sign-in in the Keychain, and the health for the widget on your Mac. The App Store build connects only to Railway. The direct build also checks `topway.pulgueta.com` for updates and downloads them from GitHub. Read the [privacy policy](PRIVACY.md).
