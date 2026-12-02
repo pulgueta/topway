@@ -213,7 +213,8 @@ class AppState {
 
     /// What the user can do when a load fails. The most useful action is first.
     var recoveryActions: [RecoveryAction] {
-        RecoveryRules.actions(isTokenRejected: isTokenRejected, isSampleMode: isSampleMode)
+        // Sample mode has no token and no settings to change, so it offers only a retry.
+        isSampleMode ? [.retry] : RecoveryRules.actions(isTokenRejected: isTokenRejected)
     }
 
     var health: HealthSummary {

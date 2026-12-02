@@ -13,8 +13,6 @@ public struct DeviceDetails: Sendable, Equatable {
     /// The model identifier, for example "Mac16,1".
     public var macModel: String
     public var architecture: CPUArchitecture
-    /// `true` when Topway shows sample data and does not connect to Railway.
-    public var isSampleMode: Bool
     /// `true` while the user is signed in with Railway. The report never has a token.
     public var isSignedIn: Bool
 
@@ -25,7 +23,6 @@ public struct DeviceDetails: Sendable, Equatable {
         macOSBuild: String,
         macModel: String,
         architecture: CPUArchitecture,
-        isSampleMode: Bool,
         isSignedIn: Bool
     ) {
         self.appVersion = appVersion
@@ -34,7 +31,6 @@ public struct DeviceDetails: Sendable, Equatable {
         self.macOSBuild = macOSBuild
         self.macModel = macModel
         self.architecture = architecture
-        self.isSampleMode = isSampleMode
         self.isSignedIn = isSignedIn
     }
 }

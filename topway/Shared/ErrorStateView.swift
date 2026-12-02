@@ -18,7 +18,7 @@ struct ErrorStateView: View {
         let shownTitle = appState.isTokenRejected ? "Railway did not accept your sign-in" : title
         let shownMessage =
             appState.isTokenRejected
-            ? "The sign-in has no access to this workspace, or Railway ended it. Sign in again and select the workspace on the Railway page, or use sample data."
+            ? "The sign-in has no access to this workspace, or Railway ended it. Sign in again and select the workspace on the Railway page."
             : message
 
         // A failed Sign in again. It is `nil` when the token is not rejected.

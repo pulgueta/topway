@@ -10,7 +10,6 @@ struct IssueReportLinkTests {
         macOSBuild: "25C56",
         macModel: "Mac16,1",
         architecture: .appleSilicon,
-        isSampleMode: false,
         isSignedIn: true)
 
     private func queryItems(_ kind: IssueKind, _ details: DeviceDetails) throws -> [String: String]
@@ -67,16 +66,12 @@ struct IssueReportLinkTests {
             ])
     }
 
-    @Test("An Intel Mac in sample mode gives the Intel and the sample data values")
-    func intelAndSampleMode() throws {
+    @Test("An Intel Mac gives the Intel value")
+    func intel() throws {
         var details = details
         details.architecture = .intel
-        details.isSampleMode = true
 
-        let items = try queryItems(.bug, details)
-
-        #expect(items["architecture"] == "Intel (x86_64)")
-        #expect(items["data-mode"] == "Sample data")
+        #expect(try queryItems(.bug, details)["architecture"] == "Intel (x86_64)")
     }
 
     @Test("An Intel build that runs with Rosetta on Apple silicon says Apple silicon and Rosetta")
@@ -88,20 +83,12 @@ struct IssueReportLinkTests {
             try queryItems(.bug, details)["architecture"] == "Apple silicon (arm64) with Rosetta")
     }
 
-    @Test("With no sign-in and no sample data, the data field says that there is no sign-in")
+    @Test("With no sign-in, the data field says that there is no sign-in")
     func noToken() throws {
         var details = details
         details.isSignedIn = false
 
         #expect(try queryItems(.bug, details)["data-mode"] == "Not signed in")
-    }
-
-    @Test("Sample mode gives the sample data value also while the user is signed in")
-    func sampleModeWithToken() throws {
-        var details = details
-        details.isSampleMode = true
-
-        #expect(try queryItems(.crash, details)["data-mode"] == "Sample data")
     }
 
     @Test(

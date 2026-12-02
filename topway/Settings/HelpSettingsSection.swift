@@ -28,8 +28,7 @@ struct HelpSettingsSection: View {
     }
 
     private func openReport(_ kind: IssueKind) {
-        let details = DeviceDetails.current(
-            isSampleMode: appState.isSampleMode, isSignedIn: appState.isSignedIn)
+        let details = DeviceDetails.current(isSignedIn: appState.isSignedIn)
         if let url = IssueReportLink.url(for: kind, details: details) {
             openURL(url)
         }
