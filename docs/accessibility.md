@@ -9,7 +9,7 @@ Topway uses the standard controls of macOS, and each action has a text label.
 
 - **VoiceOver**: Each button, field and status has a name. VoiceOver says an error when it shows. In a confirmation, VoiceOver stays in the dialog.
 - **Voice Control**: Say the text that you see on a button, for example "Click Restart". When more than one button has the same text, say "Show numbers".
-- **Keyboard**: Escape goes back one step or cancels a dialog. Command-Return saves a variable or the service settings. Command-R refreshes the projects. In the welcome window, Return selects **Continue** or **Done**, Escape selects **Skip**, and the Left Arrow and Right Arrow keys change the page.
+- **Keyboard**: Escape goes back one step or cancels a dialog. Command-Return saves a variable or the service settings. Command-R refreshes the projects. Command-0 opens the Topway window. In its sidebar, the Up Arrow and Down Arrow keys select an item, and Tab goes to the detail area. In the welcome window, Return selects **Continue** or **Done**, Escape selects **Skip**, and the Left Arrow and Right Arrow keys change the page.
 - **Dark appearance**: Topway follows the appearance of macOS.
 - **Color**: A color is never the only sign of a status. A text or a symbol is always with it.
 - **Contrast**: Topway uses the system colors. They change when you turn on Increase Contrast.
@@ -38,7 +38,7 @@ When you change a screen, follow the rules below, do the [manual checks](#manual
 
 Apple permits a label only when the user can complete all common tasks with that feature. See the [overview of Accessibility Nutrition Labels](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/overview-of-accessibility-nutrition-labels).
 
-The maintainer did the manual checks on a running app on 2026-11-12, and all checks passed. The recommendations come from the code and from these checks. **The welcome window changed after these checks** (the neutral style of 2026-11-13), so do checks 1 and 3 on it again.
+The maintainer did the manual checks on a running app on 2026-11-12, and all checks passed. The recommendations come from the code and from these checks. **The welcome window changed after these checks** (the neutral style of 2026-11-13), so do checks 1 and 3 on it again. **The Topway window is new after these checks** (2026-12-02), so do all checks on it.
 
 | Label (Mac) | Recommendation | Reason |
 |---|---|---|
@@ -60,6 +60,7 @@ Each check must work for all of these tasks:
 
 - First launch: the welcome window, **Skip**, **Back**, **Continue** and **Done**.
 - Open Topway from the menu bar and read the health.
+- Open the Topway window (**Open window** or Command-0). Select **Usage and cost** or a service in the sidebar, and do the service tasks below in the detail area.
 - The start screen: **Sign in with Railway** and **Try again**. In a build with no OAuth client ID, **Read the build guide**. Choose a workspace after the sign-in.
 - Settings: **Account**, **Workspace**, **Sign out…**, auto refresh, alerts, launch at login and Help.
 - See the projects, open or close a project, **Refresh**, and mute alerts.
@@ -84,6 +85,7 @@ Each check must work for all of these tasks:
 - **Rows.** A row is a group with the name of its item, and each button in it names the item:
   - `ProjectRow` has the value "Expanded" or "Collapsed", with "alerts muted" for a muted project. **Add service** reads "Add service to" and the project name.
   - `ServiceRow` reads the service name, not the names of its symbols.
+  - In the sidebar of the Topway window, a service row reads the service and the project, for example "web, shop", because two projects can have services with the same name. Voice Control accepts the service name.
   - A **Manage** menu reads "Manage" and the name of its item. In `DeploymentRow`, it reads "Manage" and the status and date of the deployment.
   - `VariableRow` and `DeploymentRow` buttons read, for example, "Copy value of DATABASE_URL" and "Restart, Running, 11/10/26, 10:00". A sealed variable has no **Show** and no **Copy**.
   - `EnvironmentRow`, `DomainRow` and `DNSRecordRow` name their environment, domain or record, for example "Copy value of CNAME record shop".
@@ -94,8 +96,8 @@ Each check must work for all of these tasks:
 - **Headers and back.** The title of each screen and of the dialog has the header trait. The back button reads "Back to" and the name of the screen.
 - **Hidden and spoken states.** Symbols that only decorate are hidden, for example the status dot of a deployment and the dialog backdrop. A hidden value reads "Hidden value", and a sealed value reads "Sealed value". A log line reads "Warning:" or "Error:" and the message. `LogConnectionLabel` reads "Connection: Live". Each progress indicator has a label, for example "Loading projects".
 - **Announcements.** `ErrorBanner` and `ErrorStateView` announce an error when it shows, but only while the window is open. When the window opens again, VoiceOver says the error that shows. The start screen announces the error of a failed sign-in, or why the sign-in ended, in the same way. `CopyButton` announces "Copied", the service settings announce "Saved", and the variable editor announces "Suggestions are below the value."
-- **Confirmation dialog.** `destructiveConfirmation` disables the content behind the dialog and hides it from assistive technologies. The card has the modal trait. The keyboard focus goes to the name field, or else the VoiceOver focus goes to the title. **Cancel** has the Escape shortcut, and Return confirms only an action that is not destructive. Voice Control can dictate into the name field.
-- **Keyboard.** `onExitCommand` in `MainView`, `ServiceView`, `AddServiceView`, `EnvironmentsView`, `NewEnvironmentView`, `NewDomainView` and `ServiceLinksView` goes back one step.
+- **Confirmation dialog.** The dialog shows only in the window where the user acted. `destructiveConfirmation` disables the content behind the dialog and hides it from assistive technologies. The card has the modal trait. The keyboard focus goes to the name field, or else the VoiceOver focus goes to the title. **Cancel** has the Escape shortcut, and Return confirms only an action that is not destructive. Voice Control can dictate into the name field.
+- **Keyboard.** `onExitCommand` in `MainView`, `TopwayWindow`, `ServiceView`, `AddServiceView`, `EnvironmentsView`, `NewEnvironmentView`, `NewDomainView` and `ServiceLinksView` goes back one step.
 - **Charts and usage.** `MetricCard` reads the name, the latest value and the highest value as one item, and hides the chart, which only shows the trend of the same values. `SpendSummary` reads the cost, its period and the days left as one item. The limit bar reads the limit amounts and, for example, "50 percent of the limit".
 - **Incident banner.** `IncidentBanner` is a group with the label "Railway incident". It announces each incident one time, because it shows with no user action. An incident that starts while the window is closed is said when the window opens.
 - **Welcome window.** Each headline is a header, and the VoiceOver focus goes to the new headline when the page changes. The page indicator reads "Page 2 of 4", and the pages that do not show are hidden. Each copy of the app is one image with a short description. Its buttons take no clicks and no focus (`focusable(false)`), so VoiceOver, Voice Control, Tab and Space do not get to them. A test on all four pages confirmed this. The arrow keys change the page also when Full Keyboard Access is off.
@@ -149,7 +151,7 @@ Topway has one custom animation, `Animation.screenChange` (0.2 seconds).
 - **Secondary text.** Dates, counts, hints and the **Add service** row use `.secondary`. The system makes it stronger with Increase Contrast.
 - **Welcome images.** Pages 1 to 3 of the welcome window show bundled images of the app. The images do not change with Increase Contrast. For example, the selected **Deployments** tab label is 3.89:1. This is accepted: each image is a picture of the app with a VoiceOver description, and WCAG 1.4.3 does not apply the contrast minimum to text that is part of a picture with significant other visual content. The headline, the message and the notes of each page are live text, and they change with Increase Contrast.
 - **Menu bar name for Voice Control.** The icon has no visible text, and its name changes with the health. "Click Topway" can fail when the health is not healthy. "Show numbers" always works.
-- **No main menu.** Topway has no Dock icon and no visible main menu (`LSUIElement`). All actions are in the menu bar window and in Settings.
+- **No main menu.** Topway has no Dock icon and no visible main menu (`LSUIElement`). All actions are in the menu bar window, the Topway window and Settings. The Topway window is not in the app switcher.
 
 ### Manual checks
 
@@ -161,6 +163,7 @@ Do each check with a Railway account for all [common tasks](#common-tasks), also
    - In a dialog, you cannot get to the content behind it. Escape cancels.
    - VoiceOver says an error when an action fails. To make an error, turn off the network while you are signed in.
    - Do the same in the Settings window.
+   - In the Topway window, VoiceOver reads the sidebar rows, the section of each project and the screen in the detail area. A dialog shows only in the window where you acted.
    - In the welcome window (delete the `welcomeWindowShown` key and launch), VoiceOver reads the headline, the message, the picture as one item, and the buttons. After **Continue**, it reads the new headline.
 2. **Voice Control.** Turn it on in **System Settings > Accessibility > Voice Control**. Say "Show names", then "Show numbers".
    - Each button, menu, tab and field has a name and a number.

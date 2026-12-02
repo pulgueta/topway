@@ -12,6 +12,7 @@ Topway puts your Railway projects in the macOS menu bar. You can check your serv
 - **Health and alerts**: The menu bar icon shows the health of all services. Turn on alerts to get a notification when a deployment fails, a service crashes or a service recovers. You can mute a project.
 - **Service links**: See which services use the variables of other services.
 - **Railway incidents**: A banner tells you when Railway reports an open incident.
+- **Topway window**: Open your projects in a window with a sidebar, with more space for logs and variables. Select **Open window** at the bottom of the menu bar window, or press Command-0 while Topway is open.
 
 Each action has a text label. No action hides until you hover over a row. To delete a project, a service or an environment, you type its name.
 
