@@ -93,7 +93,8 @@ struct TopwayWindow: View {
             ErrorStateView(title: "Projects did not load", message: error) {
                 Task { await appState.loadProjects() }
             }
-        } else if appState.projects.isEmpty && appState.isLoading {
+        } else if appState.projects.isEmpty && appState.isLoading && selection == nil {
+            // With a selection, the split view stays, so a refresh keeps the loaded usage.
             LoadingStateView(title: "Loading projects…")
         } else {
             NavigationSplitView {

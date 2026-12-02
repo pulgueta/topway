@@ -23,7 +23,10 @@ struct WindowDetail: View {
                     project: project,
                     onDismiss: nil,
                     onDeleteService: {
-                        if await appState.deleteService(serviceId: serviceId) {
+                        // The user can select a different item while the delete runs.
+                        if await appState.deleteService(serviceId: serviceId),
+                            selection == .service(projectId: projectId, serviceId: serviceId)
+                        {
                             selection = nil
                         }
                     }

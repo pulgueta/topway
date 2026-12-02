@@ -869,6 +869,11 @@ class AppState {
             errorMessage = "An action in the other window is in progress. Try again when it ends."
             return
         }
+        // A new request must not replace the dialog that waits in the other window.
+        guard pendingConfirmation == nil || confirmationWindow == window else {
+            errorMessage = "A confirmation waits in the other window. Close it, then try again."
+            return
+        }
         pendingConfirmation = request
         confirmationWindow = window
     }
