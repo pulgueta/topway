@@ -17,6 +17,17 @@ public struct AgentConversation: Equatable, Sendable {
         public let id: Int
         public let role: Role
         public let text: String
+
+        /// What VoiceOver says when the entry shows. `nil` for a message of the user and a note,
+        /// which show because the user acted.
+        public var announcement: String? {
+            switch role {
+            case .answer: "Railway's agent answered."
+            case .problem: "Railway's agent did not complete the task."
+            case .failure: "No answer from Railway's agent. \(text)"
+            case .question, .note: nil
+            }
+        }
     }
 
     public private(set) var entries: [Entry] = []

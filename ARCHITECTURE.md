@@ -149,7 +149,7 @@ Railway AI uses two tools of the Railway MCP server, with the access token of Si
 
 - `DeploymentDiagnosis`: `available(text)`, or `unavailable(message:)` for a tool error or no text. Railway makes a diagnosis when a deployment fails, so it can be missing for a short time or for a crash. The screen then tells the user to read the logs.
 - `AgentReply`: the text, `isError` and `threadId`. When the agent works for more than 4 minutes, it answers early with a thread. The format of the thread is not documented, so `AgentReply` reads it from `structuredContent.threadId`, then from text that is a JSON object, then from a line such as "threadId: abc".
-- `AgentConversation` keeps the entries (question, answer, problem, failure, note), the last thread and `isWaiting`. `fail(_:)` adds the error of a failed request as a failure. A follow-up uses the last thread. `needsChangeWarning` is `true` before the first message. `replyCount` counts the answers and the problems.
+- `AgentConversation` keeps the entries (question, answer, problem, failure, note), the last thread and `isWaiting`. `fail(_:)` adds the error of a failed request as a failure. `Entry.announcement` is the VoiceOver text of an answer, a problem or a failure. A follow-up uses the last thread. `needsChangeWarning` is `true` before the first message. `replyCount` counts the answers and the problems.
 
 ### App
 

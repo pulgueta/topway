@@ -17,6 +17,9 @@ struct AskRailwayView: View {
     let onDismiss: () -> Void
 
     @State private var draft = ""
+    /// What VoiceOver must say about the last answer or failure. It waits while the window is
+    /// closed.
+    @State private var pendingAnnouncement: String?
 
     private var scope: AgentScope {
         AgentScope(projectId: project.id, environmentId: environmentId, serviceId: service.id)
@@ -50,19 +53,15 @@ struct AskRailwayView: View {
             }
             footer
         }
-        // The answer shows away from the message field, so VoiceOver must say it.
-        .onChange(of: conversation.entries.last?.id) {
-            guard appearsActive, let entry = conversation.entries.last else { return }
-            switch entry.role {
-            case .answer, .problem:
-                AccessibilityNotification.Announcement("Railway's agent answered.").post()
-            case .failure:
-                AccessibilityNotification.Announcement(
-                    "No answer from Railway's agent. \(entry.text)"
-                ).post()
-            case .question, .note:
-                break
-            }
+        // The answer shows away from the message field, so VoiceOver must say it. An answer
+        // that came while the window was closed is said one time, when the window opens.
+        .onChange(of: conversation.entries.last) { _, entry in
+            pendingAnnouncement = entry?.announcement
+        }
+        .task(id: appearsActive ? pendingAnnouncement : nil) {
+            guard appearsActive, let announcement = pendingAnnouncement else { return }
+            AccessibilityNotification.Announcement(announcement).post()
+            pendingAnnouncement = nil
         }
     }
 

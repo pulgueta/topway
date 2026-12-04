@@ -223,7 +223,7 @@ These are accepted tradeoffs:
 ### Accessibility of Railway AI
 
 - **Explain this failure** reads "Explain this failure" and the status and date of the deployment. Voice Control accepts "Explain this failure".
-- VoiceOver says "Railway sent the diagnosis." or "Railway has no diagnosis for this deployment yet." when the result shows, and "Railway's agent answered." for each answer, or "No answer from Railway's agent." and the error for a failed request, only while the window is active.
+- VoiceOver says "Railway sent the diagnosis." or "Railway has no diagnosis for this deployment yet." when the result shows, and "Railway's agent answered." for each answer, "Railway's agent did not complete the task." for a tool error, or "No answer from Railway's agent." and the error for a failed request, only while the window is active. A result that comes while the window is closed is said one time, when the window opens.
 - Each entry is one VoiceOver item: who wrote it, then the text.
 
 ## Topway window

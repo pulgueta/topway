@@ -18,6 +18,8 @@ struct ExplainFailureView: View {
     @State private var isLoading = false
     @State private var didFail = false
     @State private var attempt = 0
+    /// What VoiceOver must say about the result. It waits while the window is closed.
+    @State private var pendingAnnouncement: String?
 
     /// A new value loads the diagnosis: after the user agrees, and for **Refresh**.
     private struct LoadID: Equatable {
@@ -36,6 +38,13 @@ struct ExplainFailureView: View {
         }
         .task(id: LoadID(isAIEnabled: appState.isAIEnabled, attempt: attempt)) {
             await load()
+        }
+        // A result that came while the window was closed is said one time, when the window
+        // opens.
+        .task(id: appearsActive ? pendingAnnouncement : nil) {
+            guard appearsActive, let announcement = pendingAnnouncement else { return }
+            AccessibilityNotification.Announcement(announcement).post()
+            pendingAnnouncement = nil
         }
     }
 
@@ -149,13 +158,12 @@ struct ExplainFailureView: View {
         diagnosis = result
         didFail = result == nil
         // The text replaces the progress indicator, so VoiceOver must say it.
-        if appearsActive, let result {
-            let announcement =
+        if let result {
+            pendingAnnouncement =
                 switch result {
                 case .available: "Railway sent the diagnosis."
                 case .unavailable: "Railway has no diagnosis for this deployment yet."
                 }
-            AccessibilityNotification.Announcement(announcement).post()
         }
     }
 }

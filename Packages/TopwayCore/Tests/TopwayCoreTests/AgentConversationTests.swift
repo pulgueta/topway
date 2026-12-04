@@ -131,4 +131,30 @@ struct AgentConversationTests {
 
         #expect(conversation.replyCount == 2)
     }
+
+    @Test("Answers, problems and failures have an announcement; questions and notes do not")
+    func announcements() {
+        var conversation = AgentConversation()
+        _ = conversation.ask("One", in: scope)
+        #expect(conversation.entries.last?.announcement == nil)
+
+        conversation.receive(AgentReply(text: "A", threadId: nil, isError: false))
+        #expect(conversation.entries.last?.announcement == "Railway's agent answered.")
+
+        _ = conversation.ask("Two", in: scope)
+        conversation.receive(AgentReply(text: "Not permitted", threadId: nil, isError: true))
+        #expect(
+            conversation.entries.last?.announcement
+                == "Railway's agent did not complete the task.")
+
+        _ = conversation.ask("Three", in: scope)
+        conversation.fail("No connection.")
+        #expect(
+            conversation.entries.last?.announcement
+                == "No answer from Railway's agent. No connection.")
+
+        _ = conversation.ask("Four", in: scope)
+        conversation.stop()
+        #expect(conversation.entries.last?.announcement == nil)
+    }
 }
