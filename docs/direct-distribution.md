@@ -230,11 +230,11 @@ Each release needs a version number and a build number that are higher than the 
 
 ### Make a release with GitHub Actions
 
-1. Change the version and the build number of the three targets: the two apps and the widget. Both channels then show the same number, and the widget has the number of its app. This command changes 0.1 (1) to 0.2 (2) in the 6 build configurations:
+1. Change the version and the build number of the three targets: the two apps and the widget. Both channels then show the same number, and the widget has the number of its app. This example changes 0.1.1 (2) to 0.2 (3) in the 6 build configurations. Use the numbers of your release:
 
    ```sh
-   sed -i '' -e 's/MARKETING_VERSION = 0.1;/MARKETING_VERSION = 0.2;/' \
-     -e 's/CURRENT_PROJECT_VERSION = 1;/CURRENT_PROJECT_VERSION = 2;/' \
+   sed -i '' -e 's/MARKETING_VERSION = 0.1.1;/MARKETING_VERSION = 0.2;/' \
+     -e 's/CURRENT_PROJECT_VERSION = 2;/CURRENT_PROJECT_VERSION = 3;/' \
      topway.xcodeproj/project.pbxproj
    ```
 
@@ -242,7 +242,7 @@ Each release needs a version number and a build number that are higher than the 
 
    ```sh
    grep -c 'MARKETING_VERSION = 0.2;' topway.xcodeproj/project.pbxproj
-   grep -c 'CURRENT_PROJECT_VERSION = 2;' topway.xcodeproj/project.pbxproj
+   grep -c 'CURRENT_PROJECT_VERSION = 3;' topway.xcodeproj/project.pbxproj
    ```
 
 3. Commit the change and merge it into `main`.
