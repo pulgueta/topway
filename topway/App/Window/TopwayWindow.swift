@@ -74,11 +74,13 @@ struct TopwayWindow: View {
             }
         }
         // A closed window cannot show its dialog, so a waiting confirmation must not come back
-        // when the window opens again. An action that already runs still ends.
+        // when the window opens again. An action that already runs still ends. A closed window
+        // also shows no Ask Railway answer, so a project reload that waits for it can run.
         .onDisappear {
             if appState.pendingConfirmation(in: .topway) != nil {
                 appState.cancelConfirmation()
             }
+            appState.agentScreenClosed(in: .topway)
         }
     }
 
