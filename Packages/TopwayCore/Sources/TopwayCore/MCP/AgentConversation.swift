@@ -30,6 +30,12 @@ public struct AgentConversation: Equatable, Sendable {
         entries.isEmpty
     }
 
+    /// The number of answers and problems. A higher value means that the agent ended a task,
+    /// so it can have changed the variables or deployed.
+    public var replyCount: Int {
+        entries.count { $0.role == .answer || $0.role == .problem }
+    }
+
     /// Adds the message of the user and gives the request that continues the thread.
     public mutating func ask(_ message: String, in scope: AgentScope) -> AgentRequest {
         append(.question, message)

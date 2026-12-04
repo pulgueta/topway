@@ -109,4 +109,21 @@ struct AgentConversationTests {
 
         #expect(Set(conversation.entries.map(\.id)).count == 3)
     }
+
+    @Test("Answers and problems count as replies; failures and stops do not")
+    func replyCount() {
+        var conversation = AgentConversation()
+        #expect(conversation.replyCount == 0)
+
+        _ = conversation.ask("One", in: scope)
+        conversation.receive(AgentReply(text: "A", threadId: nil, isError: false))
+        _ = conversation.ask("Two", in: scope)
+        conversation.receive(AgentReply(text: "Not permitted", threadId: nil, isError: true))
+        _ = conversation.ask("Three", in: scope)
+        conversation.receive(nil)
+        _ = conversation.ask("Four", in: scope)
+        conversation.stop()
+
+        #expect(conversation.replyCount == 2)
+    }
 }

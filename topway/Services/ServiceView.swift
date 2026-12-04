@@ -50,6 +50,14 @@ struct ServiceView: View {
         environments.first { $0.id == selectedEnvironmentId }?.name ?? ""
     }
 
+    /// The answers of Railway's agent about this service in the selected environment.
+    private var agentReplyCount: Int {
+        guard let environmentId = selectedEnvironmentId else { return 0 }
+        let scope = AgentScope(
+            projectId: project.id, environmentId: environmentId, serviceId: service.id)
+        return appState.agentConversation(in: scope).replyCount
+    }
+
     var body: some View {
         ZStack {
             switch destination {
@@ -142,6 +150,13 @@ struct ServiceView: View {
             variables = []
             projectVariables = nil
             await loadVariables()
+        }
+        // Railway's agent can change the variables and deploy, so they load again after each
+        // answer, also while Ask Railway shows.
+        .onChange(of: agentReplyCount) { oldCount, newCount in
+            guard newCount > oldCount else { return }
+            Task { await loadVariables() }
+            deploymentsVersion += 1
         }
         // A reload can remove the selected environment, for example after a delete.
         .onChange(of: environments.map(\.id)) { _, ids in
