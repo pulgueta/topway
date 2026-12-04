@@ -47,6 +47,10 @@ extension AppState {
             agentTasks[scope] = nil
             if let reply {
                 agentConversations[scope]?.receive(reply)
+                // The agent can add or remove services and environments. The sidebar and the
+                // environment picker read the projects, so load them again. A failed request
+                // does not load: it would send a rejected token again.
+                await loadProjects(keepingError: true)
             } else {
                 // The conversation keeps the error, so it shows when the user comes back to it,
                 // and not on another screen. A rejected token stays shared: each screen must
