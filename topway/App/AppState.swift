@@ -134,8 +134,20 @@ class AppState {
     /// The user agreed to Railway AI: "Explain this failure" and "Ask Railway". Off by
     /// default. While it is off, Topway sends nothing to the Railway MCP server.
     var isAIEnabled: Bool = UserDefaults.standard.bool(forKey: "aiEnabled") {
-        didSet { UserDefaults.standard.set(isAIEnabled, forKey: "aiEnabled") }
+        didSet {
+            UserDefaults.standard.set(isAIEnabled, forKey: "aiEnabled")
+            if !isAIEnabled {
+                endAgentConversations()
+            }
+        }
     }
+
+    /// The conversations with Railway's agent, one for each scope. They stay in memory only.
+    /// A sign-in, a sign-out and turning off Railway AI remove them.
+    var agentConversations: [AgentScope: AgentConversation] = [:]
+    /// The request of each conversation while it waits for an answer. It runs in `AppState`,
+    /// so it continues when the screen or the window closes.
+    @ObservationIgnored var agentTasks: [AgentScope: Task<Void, Never>] = [:]
 
     // MARK: - Private Properties
 
@@ -527,6 +539,8 @@ class AppState {
             // The new sign-in can be a different account, so the widget must not keep the
             // service and project names of the earlier one.
             removeWidgetSnapshot()
+            // The threads of Railway's agent belong to the earlier account.
+            endAgentConversations()
             cancelRunningConfirmation()
             // A rejected token of the earlier sign-in no longer applies.
             clearError()
@@ -647,6 +661,7 @@ class AppState {
         clearError()
         stopAutoRefresh()
         removeWidgetSnapshot()
+        endAgentConversations()
     }
 
     /// Writes the tokens to the Keychain as one item.

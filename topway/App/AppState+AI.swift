@@ -16,3 +16,53 @@ extension AppState {
         }
     }
 }
+
+// MARK: - Ask Railway
+
+extension AppState {
+    func agentConversation(in scope: AgentScope) -> AgentConversation {
+        agentConversations[scope] ?? AgentConversation()
+    }
+
+    /// Sends a message to Railway's agent and adds its answer to the conversation. The agent
+    /// can change the environment as the user, so the screen shows a warning before the first
+    /// message of a conversation. A failed request shows its error, as other actions do.
+    func askAgent(_ message: String, in scope: AgentScope) {
+        guard isAIEnabled, agentTasks[scope] == nil else { return }
+        var conversation = agentConversation(in: scope)
+        let request = conversation.ask(message, in: scope)
+        agentConversations[scope] = conversation
+
+        let client = mcpClient
+        agentTasks[scope] = Task {
+            let reply = await run { _, token in
+                try await client.askAgent(request, token: token)
+            }
+            // A stop, a new conversation or the end of the session already ended the request.
+            guard !Task.isCancelled else { return }
+            agentTasks[scope] = nil
+            agentConversations[scope]?.receive(reply)
+        }
+    }
+
+    /// Stops the wait for an answer. Railway's agent can continue the task on Railway.
+    func stopAgent(in scope: AgentScope) {
+        agentTasks.removeValue(forKey: scope)?.cancel()
+        agentConversations[scope]?.stop()
+    }
+
+    /// Removes the conversation, so the next message starts a new thread.
+    func startNewConversation(in scope: AgentScope) {
+        agentTasks.removeValue(forKey: scope)?.cancel()
+        agentConversations[scope] = nil
+    }
+
+    /// Stops all requests to Railway's agent and removes all conversations.
+    func endAgentConversations() {
+        for task in agentTasks.values {
+            task.cancel()
+        }
+        agentTasks = [:]
+        agentConversations = [:]
+    }
+}

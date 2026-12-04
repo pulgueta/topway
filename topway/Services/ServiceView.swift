@@ -99,6 +99,18 @@ struct ServiceView: View {
                     }
                 )
                 .transition(.screen(reduceMotion: reduceMotion))
+            case .askRailway:
+                AskRailwayView(
+                    service: service,
+                    project: project,
+                    environmentId: selectedEnvironmentId ?? "",
+                    environmentName: selectedEnvironmentName,
+                    onDismiss: {
+                        appState.clearError()
+                        show(.overview)
+                    }
+                )
+                .transition(.screen(reduceMotion: reduceMotion))
             case .settings:
                 ServiceSettingsView(
                     service: service,
@@ -168,6 +180,10 @@ struct ServiceView: View {
                             show(.domains)
                         },
                         onRedeploy: { confirmRedeploy() },
+                        onAskRailway: {
+                            appState.clearError()
+                            show(.askRailway)
+                        },
                         onRequestDelete: { confirmDeleteService() }
                     )
                 }

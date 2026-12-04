@@ -1,0 +1,63 @@
+/// One conversation with Railway's agent about one scope. Topway keeps it in memory only.
+public struct AgentConversation: Equatable, Sendable {
+    public enum Role: Equatable, Sendable {
+        /// A message of the user.
+        case question
+        case answer
+        /// The agent answered that its tool failed.
+        case problem
+        /// A note of Topway, for example after the user stopped waiting.
+        case note
+    }
+
+    public struct Entry: Identifiable, Equatable, Sendable {
+        public let id: Int
+        public let role: Role
+        public let text: String
+    }
+
+    public private(set) var entries: [Entry] = []
+    /// The thread of the last answer that had one. The next message continues it.
+    public private(set) var threadId: String?
+    /// `true` from a message until its answer, its failure or a stop.
+    public private(set) var isWaiting = false
+
+    public init() {}
+
+    /// The agent can change the environment, so the user sees a warning before the first
+    /// message of each conversation.
+    public var needsChangeWarning: Bool {
+        entries.isEmpty
+    }
+
+    /// Adds the message of the user and gives the request that continues the thread.
+    public mutating func ask(_ message: String, in scope: AgentScope) -> AgentRequest {
+        append(.question, message)
+        isWaiting = true
+        return AgentRequest(scope: scope, message: message, threadId: threadId)
+    }
+
+    /// Adds the answer. `nil` is a failed request: the wait ends with no answer, and the app
+    /// shows the error. An answer after a stop changes nothing.
+    public mutating func receive(_ reply: AgentReply?) {
+        guard isWaiting else { return }
+        isWaiting = false
+        guard let reply else { return }
+        if let replyThread = reply.threadId {
+            threadId = replyThread
+        }
+        let text = reply.text.isEmpty ? "Railway's agent sent no text." : reply.text
+        append(reply.isError ? .problem : .answer, text)
+    }
+
+    /// Ends the wait. Topway stops the request, but Railway's agent can continue.
+    public mutating func stop() {
+        guard isWaiting else { return }
+        isWaiting = false
+        append(.note, "You stopped waiting. Railway's agent can continue the task on Railway.")
+    }
+
+    private mutating func append(_ role: Role, _ text: String) {
+        entries.append(Entry(id: entries.count, role: role, text: text))
+    }
+}
