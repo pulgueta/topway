@@ -12,6 +12,7 @@ Topway puts your Railway projects in the macOS menu bar. You can check your serv
 - **Health and alerts**: The menu bar icon shows the health of all services. The Topway widget shows the same health on the desktop or in Notification Center, with the names of the failing services. Turn on alerts to get a notification when a deployment fails, a service crashes or a service recovers. You can mute a project.
 - **Service links**: See which services use the variables of other services.
 - **Railway incidents**: A banner tells you when Railway reports an open incident.
+- **Railway AI** (off until you turn it on): **Explain this failure** shows the diagnosis that Railway made for a failed deployment: the root cause, an analysis and suggested fixes. **Ask Railway** sends a question or a task about a service to the Railway agent. The agent can change your project as you: it can add or remove services, change variables, deploy and open pull requests. Topway shows a warning before the first message of each conversation. Railway charges for each request to its agent, also when the agent changes nothing. The cost depends on the AI model ([Railway Agent pricing](https://docs.railway.com/pricing#railway-agent)). Topway sends this data only to Railway. Read [Railway AI](PRIVACY.md#railway-ai) in the privacy policy.
 - **Topway window**: Open your projects in a window with a sidebar, with more space for logs and variables. Select **Open window** at the bottom of the menu bar window, or press Command-0 while Topway is open.
 
 Each action has a text label. No action hides until you hover over a row. To delete a project, a service or an environment, you type its name.
@@ -94,4 +95,4 @@ Issues are public. Do not paste a Railway token, your Workspace ID or the values
 
 ## Privacy
 
-Topway collects no data. It keeps your sign-in in the Keychain, and the health for the widget on your Mac. The App Store build connects only to Railway. The direct build also checks `topway.pulgueta.com` for updates and downloads them from GitHub. Read the [privacy policy](PRIVACY.md).
+Topway collects no data. It keeps your sign-in in the Keychain, and the health for the widget on your Mac. The App Store build connects only to Railway. Railway AI sends your questions and the IDs of your project, environment, service and deployment to Railway, only after you turn it on. The direct build also checks `topway.pulgueta.com` for updates and downloads them from GitHub. Read the [privacy policy](PRIVACY.md).

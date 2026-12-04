@@ -14,6 +14,8 @@ struct DeploymentRow: View {
     var onAction: (DeploymentAction) -> Void = { _ in }
     let onOpenURL: () -> Void
     let onViewLogs: () -> Void
+    /// Opens "Explain this failure". The button shows only for a failed or crashed deployment.
+    var onExplain: (() -> Void)?
 
     private var statusColor: Color {
         switch deployment.statusColor {
@@ -73,6 +75,17 @@ struct DeploymentRow: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .padding(.leading, 16)
+
+            // On its own line: the row has no space for a fifth button.
+            if deployment.canExplainFailure, let onExplain {
+                Button("Explain this failure") { onExplain() }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .padding(.leading, 16)
+                    .help("Ask Railway AI why this deployment failed.")
+                    .accessibilityLabel("Explain this failure, \(name)")
+                    .accessibilityInputLabels(["Explain this failure"])
+            }
         }
         .padding(.horizontal, Layout.contentInset)
         .padding(.vertical, 8)

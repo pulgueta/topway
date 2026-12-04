@@ -13,6 +13,8 @@ struct DeploymentsView: View {
     /// A new value loads the deployments again, for example after a redeploy from the Manage menu.
     var reloadVersion = 0
     let onViewLogs: (Deployment) -> Void
+    /// Opens "Explain this failure" for a failed or crashed deployment.
+    var onExplain: ((Deployment) -> Void)?
 
     @State private var deployments: [Deployment] = []
     @State private var isLoading = true
@@ -65,7 +67,8 @@ struct DeploymentsView: View {
                             onRestart: { confirmRestart(deployment) },
                             onAction: { action in confirm(action, on: deployment) },
                             onOpenURL: { open(deployment) },
-                            onViewLogs: { onViewLogs(deployment) }
+                            onViewLogs: { onViewLogs(deployment) },
+                            onExplain: onExplain.map { explain in { explain(deployment) } }
                         )
                     }
                 }

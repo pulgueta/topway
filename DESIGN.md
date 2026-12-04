@@ -51,7 +51,9 @@ Projects (start screen with no sign-in; workspace list after a sign-in with seve
     ├── Settings
     ├── Domains
     │   └── Add custom domain
-    └── Logs: tabs Build | Deploy
+    ├── Logs: tabs Build | Deploy
+    ├── Diagnosis (Explain this failure)
+    └── Ask Railway
 ```
 
 - Variables, Deployments and Metrics are tabs of one service screen. A tab must not be in a menu.
@@ -62,12 +64,12 @@ Projects (start screen with no sign-in; workspace list after a sign-in with seve
 ## Action rules
 
 1. Each action has a text label. Do not show an action only on hover or only on keyboard focus.
-2. Only two icon-only buttons are permitted: back and close. They must have an accessibility label and a `.help` text. At this time, only the close button of `ErrorBanner` has no text.
+2. Only two icon-only buttons are permitted: back and close. They must have an accessibility label and a `.help` text. At this time, only the close button of `ErrorBanner` has no text. `ErrorBanner` hides it while it shows **Sign in again**, so the user cannot close that message.
 3. Put the actions of a screen in the bottom bar. At most one is prominent (`.glassProminent`): the action that the user does most.
 4. Put the actions of a row in the row, as small bordered buttons.
 5. Use a menu only for the rare actions of one item, with the text label **Manage**. The primary action is also visible outside the menu. See [Pull-down buttons](https://developer.apple.com/design/human-interface-guidelines/pull-down-buttons).
    - Project: Add service, Environments, Service links, Mute alerts and Delete project.
-   - Service: Settings, Domains, Redeploy and Delete service.
+   - Service: Settings, Domains, Redeploy, Ask Railway and Delete service.
    - Deployment: Roll back, Cancel deployment and Remove deployment, only the actions that the deployment permits.
 6. Put a destructive action last, after a divider. Its text is red, and its label ends with "…" when a confirmation follows. A menu item gets red text from `role: .destructive`. A bordered button also needs `.foregroundStyle(.red)`, because on macOS the role alone does not change its color.
 7. Each action that changes data goes through `appState.confirm`, and `GlassConfirmationDialog` shows in the window where the user acted. Do not use `alert`, `confirmationDialog` or a sheet, because they close the menu bar window.
@@ -152,7 +154,7 @@ When Railway does not accept the token, `ErrorStateView` shows only **Sign in ag
 - The dialog hides the content behind it from assistive technologies, and moves the VoiceOver focus into the card.
 - Symbols that only decorate are hidden from VoiceOver. A hidden value reads as "Hidden value".
 - The system controls support Full Keyboard Access, Increase Contrast and Reduce Transparency.
-- Escape goes back. Return adds a service from its text field. Command-Return saves a variable or the service settings. Command-R refreshes the projects. Command-0 opens the Topway window.
+- Escape goes back. Return adds a service from its text field. Command-Return saves a variable or the service settings, and sends a message in **Ask Railway**. Command-R refreshes the projects. Command-0 opens the Topway window.
 - [docs/accessibility.md](docs/accessibility.md) has the evaluation for the App Store labels and the manual checks. Do the evaluation again when you change a screen.
 
 ## Performance
@@ -185,10 +187,45 @@ These are accepted tradeoffs:
 | Variables | Each row: **Show**, **Copy** and **Edit**. Below a value with references, each target shows with its status as text and a symbol. The targets are names, so they show also while the value is hidden. Bottom bar: **Copy all** and **Add variable**. |
 | Edit variable | Below the value: an **Insert reference** menu (a service, then a variable) and, after `${{`, **Suggestions** as small bordered buttons. They are in the content, not in a bar, because they change the value. Bottom bar: **Delete variable…**, **Cancel** and **Save changes**. |
 | Domains | Each row: the kind, the status as text with a symbol, **Copy** and **Delete…**. A custom domain also shows its DNS records, each with **Copy value**. Bottom bar: **Add Railway domain** and **Add custom domain**. |
-| Deployments | Each row: **View logs**, **Open URL**, **Restart** and a **Manage** menu. Bottom bar: **Refresh** and **Redeploy**. |
+| Deployments | Each row: **View logs**, **Open URL**, **Restart** and a **Manage** menu. A failed or crashed deployment also has **Explain this failure**, on its own line because the row has no space for a fifth button. Bottom bar: **Refresh** and **Redeploy**. |
+| Diagnosis | Opens from **Explain this failure**. Back button: **Deployments**. Below the top bar: the service, the status and the date. The content is the diagnosis of Railway, or **No diagnosis yet**. Bottom bar: **View logs** and **Refresh**. See [Railway AI](#railway-ai). |
+| Ask Railway | Opens from the service **Manage** menu. Back button: the service name. See [Railway AI](#railway-ai). |
 | Metrics | One chart for each metric, with the latest and the highest value as text. Bottom bar: a **Time range** menu and **Refresh**. |
 | Logs | Back button: **Deployments**. Bottom bar: the connection state and **Copy logs**. |
-| Settings | The **Account** section has the name and email of the signed-in user, a **Workspace** picker, and **Sign out…** with a confirmation in the same window. All settings apply at once. |
+| Settings | The **Account** section has the name and email of the signed-in user, a **Workspace** picker, and **Sign out…** with a confirmation in the same window. The **Railway AI** section has **Use Railway AI**, and its footer says what goes to Railway. All settings apply at once. |
+
+## Railway AI
+
+**Explain this failure** and **Ask Railway** use the Railway MCP server. They are in the service screen, so they are in the menu bar window and in the Topway window. [ARCHITECTURE.md](ARCHITECTURE.md#railway-ai) has the client, and [PRIVACY.md](PRIVACY.md#railway-ai) has the data.
+
+### Consent
+
+- Railway AI is off until the user agrees. Until then, each Railway AI screen shows `AIConsentView` as its content, and **Turn on Railway AI** (prominent) in its bottom bar. It is not a sheet, because a sheet closes the menu bar window.
+- The consent text says what Topway sends (the question, and the IDs of the project, environment, service and deployment), that only Railway gets it, under the Railway terms, that Topway collects no data, that **Ask Railway** can change Railway resources, and that Railway charges for each request to its agent, with the link **Railway Agent pricing**. It ends with where to turn it off and the link **Read the Railway privacy policy**.
+- **Settings > Railway AI** has **Use Railway AI** and the link **Railway Agent pricing**, with the same facts in the footer.
+
+### Diagnosis
+
+- The screen asks Railway when it opens. The first load shows "Asking Railway…".
+- The text of Railway shows with its inline Markdown, and the user can select it. Below it: "Railway AI wrote this text. Check it before you change your project." The bottom bar status is "From Railway AI".
+- With no diagnosis: **No diagnosis yet**, "Railway has no diagnosis for this deployment yet. View the logs to find the cause, or try again later.", and the text of Railway when it sent one.
+- A failed request shows `ErrorStateView` with **The diagnosis did not load**. A rejected token shows **Sign in again**, as on other screens.
+- When an error comes while the diagnosis shows, for example a rejected token from a request of the other window, the diagnosis stays, and `ErrorBanner` shows the error. With a rejected token, the banner has **Sign in again**, and **Refresh** is hidden.
+
+### Ask Railway
+
+- Below the top bar: the project and the environment, and a note that stays: "Railway's agent can change your project. It acts as you. Railway charges for each request." with an orange warning symbol.
+- Before the first message of each conversation, `GlassConfirmationDialog` (medium harm) asks **Send to Railway's agent?**: "Railway's agent can change your project. It can add or remove services, change variables, deploy and open pull requests. It acts as you. Railway charges for each request to its agent. The cost depends on the AI model." The dialog names the environment, with the red production label. Topway does not try to block a change.
+- The message field is above the bottom bar: "Ask a question or describe a task". Command-Return sends. Bottom bar: **New conversation** and **Send** (prominent). While the agent works, **Send** changes to **Stop waiting**, the field is off, and the list ends with a progress indicator and "Railway's agent is working. An answer can take up to 4 minutes." While the token is rejected, **Send** is off, and the banner offers **Sign in again**.
+- Each entry starts with **You** or **Railway's agent**. A tool error starts with "Railway's agent did not complete the task", with an orange warning symbol. A failed request, for example with no connection, starts with "No answer from Railway's agent", with the error and a red warning symbol. The conversation keeps it. After **Stop waiting**, a note says "You stopped waiting. Railway's agent can continue the task on Railway."
+- With no messages, the content is a `ContentUnavailableView`: **Ask about** and the service name.
+- The request continues when the screen or the window closes. A follow-up continues the same Railway thread. **New conversation** starts a new thread, and the warning shows again.
+
+### Accessibility of Railway AI
+
+- **Explain this failure** reads "Explain this failure" and the status and date of the deployment. Voice Control accepts "Explain this failure".
+- VoiceOver says "Railway sent the diagnosis." or "Railway has no diagnosis for this deployment yet." when the result shows, and "Railway's agent answered." for each answer, "Railway's agent did not complete the task." for a tool error, or "No answer from Railway's agent." and the error for a failed request, only while the window is active. A result that comes while the window is closed is said one time, when the window opens.
+- Each entry is one VoiceOver item: who wrote it, then the text.
 
 ## Topway window
 

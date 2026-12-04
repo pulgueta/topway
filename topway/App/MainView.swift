@@ -140,6 +140,13 @@ struct MainView: View {
         .onChange(of: appState.completedSignIns) {
             destination = .main
         }
+        // A service screen that closes also closes its Ask Railway screen, for example after a
+        // new sign-in.
+        .onChange(of: destination) { oldDestination, _ in
+            if case .service = oldDestination {
+                appState.agentScreenClosed(in: .menuBar)
+            }
+        }
         // Escape goes back one step.
         .onExitCommand {
             if appState.pendingConfirmation(in: .menuBar) != nil {

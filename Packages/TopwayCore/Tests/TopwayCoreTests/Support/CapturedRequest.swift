@@ -14,6 +14,16 @@ struct CapturedRequest: Sendable {
     let contentType: String?
     /// The fields of an `application/x-www-form-urlencoded` body. `nil` for another body.
     let form: [String: String]?
+    let accept: String?
+    /// The MCP session header. `nil` when the request has none.
+    let mcpSessionID: String?
+    let mcpProtocolVersion: String?
+    /// The JSON-RPC method of an MCP message. `nil` for another body.
+    let rpcMethod: String?
+    /// `nil` for a JSON-RPC notification, which has no ID.
+    let rpcID: Int?
+    /// The JSON-RPC `params` as JSON text with sorted keys.
+    let rpcParamsJSON: String?
 
     init(_ request: URLRequest) {
         url = request.url
@@ -21,6 +31,9 @@ struct CapturedRequest: Sendable {
         authorization = request.value(forHTTPHeaderField: "Authorization")
         timeout = request.timeoutInterval
         contentType = request.value(forHTTPHeaderField: "Content-Type")
+        accept = request.value(forHTTPHeaderField: "Accept")
+        mcpSessionID = request.value(forHTTPHeaderField: "Mcp-Session-Id")
+        mcpProtocolVersion = request.value(forHTTPHeaderField: "MCP-Protocol-Version")
 
         let body = Self.readBody(of: request)
         form = contentType == "application/x-www-form-urlencoded" ? body.flatMap(Self.form) : nil
@@ -30,6 +43,12 @@ struct CapturedRequest: Sendable {
         query = json?["query"] as? String
         variables = json?["variables"] as? [String: String]
         variablesJSON = (json?["variables"]).flatMap {
+            try? JSONSerialization.data(
+                withJSONObject: $0, options: [.sortedKeys, .withoutEscapingSlashes])
+        }.map { String(decoding: $0, as: UTF8.self) }
+        rpcMethod = json?["method"] as? String
+        rpcID = json?["id"] as? Int
+        rpcParamsJSON = (json?["params"]).flatMap {
             try? JSONSerialization.data(
                 withJSONObject: $0, options: [.sortedKeys, .withoutEscapingSlashes])
         }.map { String(decoding: $0, as: UTF8.self) }

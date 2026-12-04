@@ -19,6 +19,7 @@ The app and the widget import the core. The core never imports them.
 |---|---|
 | `API` | `RailwayDataSource`, `RailwayClient`, `RailwayError`, the GraphQL types and the WebSocket client (`GraphQLWebSocket`, `GraphQLSubscription`). |
 | `API/Responses` | Internal types that decode Railway responses. |
+| `MCP` | Railway AI: `RailwayMCPClient`, the JSON-RPC and server-sent event types, `MCPToolResult`, `DeploymentDiagnosis`, `AgentRequest`, `AgentReply`, `AgentConversation` and `PendingProjectReload`. See [Railway AI](#railway-ai). |
 | `Models` | `Project`, `Service`, `Deployment` and the other types that the app uses. |
 | `OAuth` | Sign in with Railway: `PKCE`, `AuthorizationRequest`, `AuthorizationCallback`, `RailwayOAuthClient`, `OAuthTokens`, `WorkspaceChoice` and `SessionGeneration`. |
 | `Storage` | `KeychainStore`, which keeps the tokens in the data protection keychain, and `KeychainMigration`, which moves the sign-in of earlier builds from the file-based keychain one time. |
@@ -40,13 +41,14 @@ Each folder has the name of a feature.
 |---|---|
 | `App` | The entry point, `AppState` and its extensions, `MainView`, navigation, `StartView` and `IncidentBanner`. |
 | `App/Welcome` | The welcome window. See [Welcome window](#welcome-window). |
+| `AI` | Railway AI: `ExplainFailureView`, `AskRailwayView`, `AgentEntryView`, `AIConsentView`, `TurnOnAIButton` and `RailwayAIText`. See [Railway AI](#railway-ai). |
 | `App/Window` | The Topway window: `TopwayWindow`, `WindowSidebar`, `WindowDetail` and `OpenWindowButton`. See [Topway window](#topway-window). |
 | `Health` | `MenuBarLabel`, `AlertNotifier` and `NotificationPresenter`. |
 | `Projects` | The projects screen, its top bar, the project rows and the project **Manage** menu. |
 | `Services` | The service screen and its tabs, the service **Manage** menu, the service rows, service settings and add service. |
 | `Deployments`, `Logs`, `Variables`, `Metrics`, `Domains`, `Environments`, `ServiceLinks`, `Spend` | The screens and rows of each feature. |
 | `SignIn` | `WebSignIn` (the `ASWebAuthenticationSession` window), `SignInButton` and the workspace list. |
-| `Settings` | The Settings window: Account, Alerts, launch at login and Help. |
+| `Settings` | The Settings window: Account, Alerts, Railway AI, launch at login and Help. |
 | `Shared` | The screen layout, the bars, button styles, state views, the confirmation dialog and `openAppSettings`. |
 
 ## Scenes
@@ -83,7 +85,7 @@ The Topway window shows the projects in a `NavigationSplitView`. [DESIGN.md](DES
 ## Screens and navigation
 
 - There is no `NavigationStack`. `MainView` shows one `NavigationDestination`: the projects, usage, add service, environments, service links or one service.
-- `ServiceView` shows one `ServiceDestination`: the overview, the variable editor, the logs, the settings or the domains. The overview has the tabs **Variables**, **Deployments** and **Metrics** (`ServiceTab`).
+- `ServiceView` shows one `ServiceDestination`: the overview, the variable editor, the logs, the settings, the domains, the diagnosis of a failed deployment (`explainFailure`) or Ask Railway (`askRailway`). The overview has the tabs **Variables**, **Deployments** and **Metrics** (`ServiceTab`).
 - Escape goes back one step. `ServiceView` handles its own steps first, then `MainView` handles the others.
 - The Topway window has a `NavigationSplitView`. Its sidebar selects one `WindowSelection`, and the detail area shows `ServiceView` or `SpendView`. See [Topway window](#topway-window).
 
@@ -107,6 +109,59 @@ Sign in with Railway is the only way to connect. Topway is a Railway OAuth app o
 5. `SessionGeneration` changes on a new sign-in and a sign-out, but not on a refresh. A late answer from an earlier generation changes nothing, and a sign-out closes the sign-in window.
 
 The client ID comes from the build (see [AGENTS.md](AGENTS.md#oauth-client-id)). With no value, **Sign in with Railway** is not available, and the start screen links to [docs/own-your-build.md](docs/own-your-build.md). At launch, `AppState` removes the API token of earlier builds and does not use it.
+
+## Railway AI
+
+Railway AI uses two tools of the Railway MCP server, with the access token of Sign in with Railway. The scopes of the sign-in do not change: a test on 2026-12-03 showed that the MCP server accepts the token. The token is opaque, so Topway does not decode it. [DESIGN.md](DESIGN.md#railway-ai) has the screens and the copy, and [PRIVACY.md](PRIVACY.md#railway-ai) tells the user what goes to Railway.
+
+| Feature | Tool | Arguments | Changes data |
+|---|---|---|---|
+| **Explain this failure** | `get-deployment-diagnosis` | `projectId`, `deploymentId` | No |
+| **Ask Railway** | `railway-agent` | `projectId`, `environmentId`, `serviceId`, `message`, `threadId` (a follow-up only) | Yes. The agent acts as the user. |
+
+### Consent
+
+- `AppState.isAIEnabled` (`UserDefaults` key `aiEnabled`) is `false` by default. While it is `false`, `explainFailure` and `askAgent` send nothing, and the two screens show `AIConsentView` with **Turn on Railway AI**. The setting is also in **Settings > Railway AI**.
+- The consent is content of the screen, not a sheet, because a sheet closes the menu bar window.
+
+### MCP client
+
+`RailwayMCPClient` (an actor) uses the Streamable HTTP transport of MCP, protocol `2025-06-18`, at `https://mcp.railway.com/mcp`.
+
+1. Each message is a JSON-RPC 2.0 POST with `Content-Type: application/json`, `Accept: application/json, text/event-stream` and `Authorization: Bearer <access token>`.
+2. The first call opens a session: `initialize` (with `clientInfo` "Topway" and the app version), then the notification `notifications/initialized` (202). The response to `initialize` gives the `Mcp-Session-Id` header. Later requests send it and `MCP-Protocol-Version`.
+3. `tools/call` sends `{"name", "arguments"}`. The result is `MCPToolResult`: the text items and `isError`.
+4. The server answers with JSON or with server-sent events (`ServerSentEvents`). In an event stream, `MCPResponseBody` reads only the response with the ID of the request. It skips the notifications and the requests of the server.
+
+| Answer | Result |
+|---|---|
+| 401 | `RailwayError.unauthorized`. `AppState.withAccessToken` refreshes the token and calls one more time. A second 401 gives the rejected-token state, with **Sign in again**. |
+| 404, or 400 with a message about the session, in a session | The session opens again one time, then the call goes again. This is also true during the handshake (`notifications/initialized`). A second time gives `RailwayError.httpStatus`. |
+| 429 | `RailwayError.rateLimited`, with `Retry-After`. |
+| A JSON-RPC error | `RailwayError.graphQLError` with the message: "Railway sent an error: …". |
+| No response with the ID of the request, in a JSON body or in the event stream | `RailwayError.unknown`. A message with a `method` is not a response. |
+| A tool result with `isError` | A result, not an error. The screen shows the text of Railway. |
+
+- A session belongs to the token that opened it (`MCPSession`). A refreshed token or the token of another account opens a new session, so a session never crosses accounts. The server did not run a request that it refused, so a retry cannot repeat an action of the agent.
+- Timeouts (the seconds that a request can wait for data): 30 for the handshake, 60 for a diagnosis, and 300 for the agent, because the agent works for up to 4 minutes before it answers.
+- The event stream can start with one byte order mark (U+FEFF). `ServerSentEvents` removes it.
+- Topway never logs a token, a question, an answer or an ID.
+
+### Results
+
+- `DeploymentDiagnosis`: `available(text)`, or `unavailable(message:)` for a tool error or no text. Railway makes a diagnosis when a deployment fails, so it can be missing for a short time or for a crash. The screen then tells the user to read the logs.
+- `AgentReply`: the text, `isError` and `threadId`. When the agent works for more than 4 minutes, it answers early with a thread. The format of the thread is not documented, so `AgentReply` reads it from `structuredContent.threadId`, then from text that is a JSON object, then from a line such as "threadId: abc". A line with "null", "none", "nil" or "undefined" gives no thread.
+- `AgentConversation` keeps the entries (question, answer, problem, failure, note), the last thread and `isWaiting`. `fail(_:)` adds the error of a failed request as a failure. `Entry.announcement` is the VoiceOver text of an answer, a problem or a failure. A follow-up uses the last thread. `needsChangeWarning` is `true` before the first message. `replyCount` counts the answers and the problems.
+
+### App
+
+- `AppState+AI` sends each request through `run`, so the token, the refresh and the errors are the same as for the GraphQL API. `mcpClient` is one `RailwayMCPClient`, which the two windows share.
+- `ExplainFailureView` loads the diagnosis when it opens, and keeps it while the view stays.
+- The conversations are in `AppState.agentConversations`, one for each `AgentScope` (project, environment and service), in memory only. The request of a conversation runs in a task of `AppState` (`agentTasks`), so it continues when the screen or the window closes, and the two windows show the same conversation. **Stop waiting** cancels the request in Topway only: the agent can continue on Railway.
+- A failed request adds a failure to its conversation, so the user sees the error when the screen opens again, and no other screen shows it. Only a rejected token stays in the shared `errorMessage`, so each screen offers **Sign in again**.
+- No Railway AI request starts while the token is rejected, because `run` clears the rejected state and a retry sends the rejected token again. `explainFailure` and `askAgent` return at once, **Send** is off, and `ServiceView` does not load the variables again after an answer.
+- The agent can change the variables and deploy. When the `replyCount` of the selected environment increases, `ServiceView` loads the variables and the deployments again, also while Ask Railway shows. The settings and the domains load each time they open. After an answer, `AppState.askAgent` also loads the projects again, so the sidebar and the environment picker show services and environments that the agent added or removed. The agent can remove the environment or the service of the open conversation, and the reload then closes its screen with the answer. So while an Ask Railway screen is open in a window, the reload waits (`PendingProjectReload`), and it runs one time when the last one closes. A screen closes when the user leaves it, or when the window shows another service. A closed menu bar window keeps its screen, so closing it does not count. Closing the Topway window counts. The reload does not run while the token is rejected.
+- `endAgentConversations()` cancels the requests and removes the conversations on a sign-out, a new sign-in and when Railway AI is turned off.
 
 ## Failed loads and a rejected token
 

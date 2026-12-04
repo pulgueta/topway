@@ -47,6 +47,14 @@ public struct Deployment: Identifiable, Decodable, Hashable, Sendable {
         }
     }
 
+    /// The deployment failed or crashed, so "Explain this failure" can ask Railway why.
+    public var canExplainFailure: Bool {
+        switch status.uppercased() {
+        case "FAILED", "CRASHED": true
+        default: false
+        }
+    }
+
     /// The log that the logs screen shows first. A deployment that builds, waits to deploy
     /// or failed shows its build log. Other deployments show their deploy log.
     public var defaultLogKind: LogKind {

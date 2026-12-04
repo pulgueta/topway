@@ -10,6 +10,7 @@ struct ServiceMenu: View {
     let onShowSettings: () -> Void
     let onShowDomains: () -> Void
     let onRedeploy: () -> Void
+    let onAskRailway: () -> Void
     let onRequestDelete: () -> Void
 
     var body: some View {
@@ -23,6 +24,11 @@ struct ServiceMenu: View {
             Button("Redeploy", systemImage: "arrow.triangle.2.circlepath") { onRedeploy() }
                 .disabled(isRedeploying || !hasEnvironment)
 
+            Button("Ask Railway", systemImage: "bubble.left.and.text.bubble.right") {
+                onAskRailway()
+            }
+            .disabled(!hasEnvironment)
+
             Divider()
 
             Button("Delete service…", systemImage: "trash", role: .destructive) {
@@ -31,7 +37,9 @@ struct ServiceMenu: View {
         }
         .buttonStyle(.glass)
         .fixedSize()
-        .help("Change the settings or the domains of \(serviceName), redeploy it or delete it.")
+        .help(
+            "Change the settings or the domains of \(serviceName), redeploy it, ask Railway about it or delete it."
+        )
         .accessibilityLabel("Manage \(serviceName)")
         .accessibilityInputLabels(["Manage", "Manage \(serviceName)"])
     }

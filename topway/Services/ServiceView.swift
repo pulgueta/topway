@@ -50,6 +50,14 @@ struct ServiceView: View {
         environments.first { $0.id == selectedEnvironmentId }?.name ?? ""
     }
 
+    /// The answers of Railway's agent about this service in the selected environment.
+    private var agentReplyCount: Int {
+        guard let environmentId = selectedEnvironmentId else { return 0 }
+        let scope = AgentScope(
+            projectId: project.id, environmentId: environmentId, serviceId: service.id)
+        return appState.agentConversation(in: scope).replyCount
+    }
+
     var body: some View {
         ZStack {
             switch destination {
@@ -78,6 +86,33 @@ struct ServiceView: View {
                 LogsView(
                     service: service,
                     deployment: deployment,
+                    onDismiss: {
+                        appState.clearError()
+                        show(.overview)
+                    }
+                )
+                .transition(.screen(reduceMotion: reduceMotion))
+            case .explainFailure(let deployment):
+                ExplainFailureView(
+                    service: service,
+                    projectId: project.id,
+                    deployment: deployment,
+                    onDismiss: {
+                        appState.clearError()
+                        show(.overview)
+                    },
+                    onViewLogs: {
+                        appState.clearError()
+                        show(.logs(deployment))
+                    }
+                )
+                .transition(.screen(reduceMotion: reduceMotion))
+            case .askRailway:
+                AskRailwayView(
+                    service: service,
+                    project: project,
+                    environmentId: selectedEnvironmentId ?? "",
+                    environmentName: selectedEnvironmentName,
                     onDismiss: {
                         appState.clearError()
                         show(.overview)
@@ -116,6 +151,22 @@ struct ServiceView: View {
             projectVariables = nil
             await loadVariables()
         }
+        // Railway's agent can change the variables and deploy, so they load again after each
+        // answer, also while Ask Railway shows. A rejected token gets no retry.
+        .onChange(of: agentReplyCount) { oldCount, newCount in
+            guard newCount > oldCount, !appState.isTokenRejected else { return }
+            Task { await loadVariables() }
+            deploymentsVersion += 1
+        }
+        // The project reload after an answer of Railway's agent waits while Ask Railway shows,
+        // so a removed environment or service does not close the answer.
+        .onChange(of: destination) { oldDestination, newDestination in
+            if newDestination == .askRailway {
+                appState.agentScreenOpened(in: windowKind)
+            } else if oldDestination == .askRailway {
+                appState.agentScreenClosed(in: windowKind)
+            }
+        }
         // A reload can remove the selected environment, for example after a delete.
         .onChange(of: environments.map(\.id)) { _, ids in
             selectAvailableEnvironment(in: ids)
@@ -153,6 +204,10 @@ struct ServiceView: View {
                             show(.domains)
                         },
                         onRedeploy: { confirmRedeploy() },
+                        onAskRailway: {
+                            appState.clearError()
+                            show(.askRailway)
+                        },
                         onRequestDelete: { confirmDeleteService() }
                     )
                 }
@@ -197,6 +252,10 @@ struct ServiceView: View {
                             onViewLogs: { deployment in
                                 appState.clearError()
                                 show(.logs(deployment))
+                            },
+                            onExplain: { deployment in
+                                appState.clearError()
+                                show(.explainFailure(deployment))
                             }
                         )
                         // The deployments of the earlier environment must not show for the new one.

@@ -31,6 +31,8 @@ struct SettingsView: View {
 
             AlertsSettingsSection()
 
+            RailwayAISettingsSection()
+
             Section("General") {
                 LaunchAtLoginToggle()
             }
