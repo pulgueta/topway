@@ -201,8 +201,8 @@ These are accepted tradeoffs:
 ### Consent
 
 - Railway AI is off until the user agrees. Until then, each Railway AI screen shows `AIConsentView` as its content, and **Turn on Railway AI** (prominent) in its bottom bar. It is not a sheet, because a sheet closes the menu bar window.
-- The consent text says what Topway sends (the question, and the IDs of the project, environment, service and deployment), that only Railway gets it, under the Railway terms, that Topway collects no data, and that **Ask Railway** can change Railway resources. It ends with where to turn it off and the link **Read the Railway privacy policy**.
-- **Settings > Railway AI** has **Use Railway AI**, with the same facts in the footer.
+- The consent text says what Topway sends (the question, and the IDs of the project, environment, service and deployment), that only Railway gets it, under the Railway terms, that Topway collects no data, that **Ask Railway** can change Railway resources, and that Railway charges for each request to its agent, with the link **Railway Agent pricing**. It ends with where to turn it off and the link **Read the Railway privacy policy**.
+- **Settings > Railway AI** has **Use Railway AI** and the link **Railway Agent pricing**, with the same facts in the footer.
 
 ### Diagnosis
 
@@ -213,8 +213,8 @@ These are accepted tradeoffs:
 
 ### Ask Railway
 
-- Below the top bar: the project and the environment, and a note that stays: "Railway's agent can change your project. It acts as you." with an orange warning symbol.
-- Before the first message of each conversation, `GlassConfirmationDialog` (medium harm) asks **Send to Railway's agent?**: "Railway's agent can change your project. It can add or remove services, change variables, deploy and open pull requests. It acts as you." The dialog names the environment, with the red production label. Topway does not try to block a change.
+- Below the top bar: the project and the environment, and a note that stays: "Railway's agent can change your project. It acts as you. Railway charges for each request." with an orange warning symbol.
+- Before the first message of each conversation, `GlassConfirmationDialog` (medium harm) asks **Send to Railway's agent?**: "Railway's agent can change your project. It can add or remove services, change variables, deploy and open pull requests. It acts as you. Railway charges for each request to its agent. The cost depends on the AI model." The dialog names the environment, with the red production label. Topway does not try to block a change.
 - The message field is above the bottom bar: "Ask a question or describe a task". Command-Return sends. Bottom bar: **New conversation** and **Send** (prominent). While the agent works, **Send** changes to **Stop waiting**, the field is off, and the list ends with a progress indicator and "Railway's agent is working. An answer can take up to 4 minutes."
 - Each entry starts with **You** or **Railway's agent**. A tool error starts with "Railway's agent did not complete the task", with an orange warning symbol. A failed request, for example with no connection, starts with "No answer from Railway's agent", with the error and a red warning symbol. The conversation keeps it. After **Stop waiting**, a note says "You stopped waiting. Railway's agent can continue the task on Railway."
 - With no messages, the content is a `ContentUnavailableView`: **Ask about** and the service name.

@@ -76,7 +76,9 @@ struct AskRailwayView: View {
                 .lineLimit(1)
 
             Label {
-                Text("Railway's agent can change your project. It acts as you.")
+                Text(
+                    "Railway's agent can change your project. It acts as you. Railway charges for each request."
+                )
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
@@ -192,7 +194,8 @@ struct AskRailwayView: View {
                 title: "Send to Railway's agent?",
                 message:
                     "Railway's agent can change your project. It can add or remove services, "
-                    + "change variables, deploy and open pull requests. It acts as you.",
+                    + "change variables, deploy and open pull requests. It acts as you. "
+                    + "Railway charges for each request to its agent. The cost depends on the AI model.",
                 actionTitle: "Send",
                 environmentName: environmentName,
                 // The request runs in `AppState`, so the dialog closes at once.
