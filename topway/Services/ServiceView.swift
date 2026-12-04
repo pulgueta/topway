@@ -152,9 +152,9 @@ struct ServiceView: View {
             await loadVariables()
         }
         // Railway's agent can change the variables and deploy, so they load again after each
-        // answer, also while Ask Railway shows.
+        // answer, also while Ask Railway shows. A rejected token gets no retry.
         .onChange(of: agentReplyCount) { oldCount, newCount in
-            guard newCount > oldCount else { return }
+            guard newCount > oldCount, !appState.isTokenRejected else { return }
             Task { await loadVariables() }
             deploymentsVersion += 1
         }

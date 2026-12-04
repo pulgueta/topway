@@ -157,6 +157,7 @@ Railway AI uses two tools of the Railway MCP server, with the access token of Si
 - `ExplainFailureView` loads the diagnosis when it opens, and keeps it while the view stays.
 - The conversations are in `AppState.agentConversations`, one for each `AgentScope` (project, environment and service), in memory only. The request of a conversation runs in a task of `AppState` (`agentTasks`), so it continues when the screen or the window closes, and the two windows show the same conversation. **Stop waiting** cancels the request in Topway only: the agent can continue on Railway.
 - A failed request adds a failure to its conversation, so the user sees the error when the screen opens again, and no other screen shows it. Only a rejected token stays in the shared `errorMessage`, so each screen offers **Sign in again**.
+- No Railway AI request starts while the token is rejected, because `run` clears the rejected state and a retry sends the rejected token again. `explainFailure` and `askAgent` return at once, **Send** is off, and `ServiceView` does not load the variables again after an answer.
 - The agent can change the variables and deploy. When the `replyCount` of the selected environment increases, `ServiceView` loads the variables and the deployments again, also while Ask Railway shows. The settings and the domains load each time they open.
 - `endAgentConversations()` cancels the requests and removes the conversations on a sign-out, a new sign-in and when Railway AI is turned off.
 

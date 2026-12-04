@@ -4,11 +4,12 @@ import TopwayCore
 /// through `run`, so a rejected token is refreshed one time, as for the GraphQL API.
 extension AppState {
     /// Gets the diagnosis that Railway made for a failed deployment. Returns `nil` and shows
-    /// the error when the request fails, and when Railway AI is off.
+    /// the error when the request fails. Returns `nil` and sends nothing when Railway AI is
+    /// off, and while the token is rejected: a retry would clear the rejected state.
     func explainFailure(projectId: String, deploymentId: String) async
         -> DeploymentDiagnosis?
     {
-        guard isAIEnabled else { return nil }
+        guard isAIEnabled, !isTokenRejected else { return nil }
         let client = mcpClient
         return await run { _, token in
             try await client.deploymentDiagnosis(
@@ -27,8 +28,11 @@ extension AppState {
     /// Sends a message to Railway's agent and adds its answer to the conversation. The agent
     /// can change the environment as the user, so the screen shows a warning before the first
     /// message of a conversation. A failed request shows its error, as other actions do.
-    func askAgent(_ message: String, in scope: AgentScope) {
-        guard isAIEnabled, agentTasks[scope] == nil else { return }
+    /// - Returns: `false` when no request started: Railway AI is off, a request of the scope
+    ///   waits, or the token is rejected. A retry would clear the rejected state.
+    @discardableResult
+    func askAgent(_ message: String, in scope: AgentScope) -> Bool {
+        guard isAIEnabled, !isTokenRejected, agentTasks[scope] == nil else { return false }
         var conversation = agentConversation(in: scope)
         let request = conversation.ask(message, in: scope)
         agentConversations[scope] = conversation
@@ -54,6 +58,7 @@ extension AppState {
                 }
             }
         }
+        return true
     }
 
     /// Stops the wait for an answer. Railway's agent can continue the task on Railway.

@@ -168,9 +168,10 @@ struct AskRailwayView: View {
                             "Stop waiting for the answer. Railway's agent can continue the task on Railway."
                         )
                 } else {
+                    // A rejected token offers only Sign in again, in the banner.
                     Button("Send") { send() }
                         .buttonStyle(.glassProminent)
-                        .disabled(message.isEmpty)
+                        .disabled(message.isEmpty || appState.isTokenRejected)
                         .keyboardShortcut(.return, modifiers: .command)
                         .help("Send your message to Railway's agent (Command-Return).")
                 }
@@ -180,10 +181,13 @@ struct AskRailwayView: View {
 
     // MARK: - Actions
 
-    /// The first message of a conversation waits for the change warning.
+    /// The first message of a conversation waits for the change warning. Return and
+    /// Command-Return also come here, so the checks of **Send** are here too.
     private func send() {
         let text = message
-        guard !text.isEmpty, appState.isAIEnabled, !conversation.isWaiting else { return }
+        guard !text.isEmpty, appState.isAIEnabled, !appState.isTokenRejected,
+            !conversation.isWaiting
+        else { return }
         guard conversation.needsChangeWarning else {
             start(text)
             return
@@ -203,8 +207,10 @@ struct AskRailwayView: View {
             ), in: windowKind)
     }
 
+    /// The message stays in the field when no request starts.
     private func start(_ text: String) {
-        draft = ""
-        appState.askAgent(text, in: scope)
+        if appState.askAgent(text, in: scope) {
+            draft = ""
+        }
     }
 }
