@@ -149,13 +149,14 @@ Railway AI uses two tools of the Railway MCP server, with the access token of Si
 
 - `DeploymentDiagnosis`: `available(text)`, or `unavailable(message:)` for a tool error or no text. Railway makes a diagnosis when a deployment fails, so it can be missing for a short time or for a crash. The screen then tells the user to read the logs.
 - `AgentReply`: the text, `isError` and `threadId`. When the agent works for more than 4 minutes, it answers early with a thread. The format of the thread is not documented, so `AgentReply` reads it from `structuredContent.threadId`, then from text that is a JSON object, then from a line such as "threadId: abc".
-- `AgentConversation` keeps the entries (question, answer, problem, note), the last thread and `isWaiting`. A follow-up uses the last thread. `needsChangeWarning` is `true` before the first message. `replyCount` counts the answers and the problems.
+- `AgentConversation` keeps the entries (question, answer, problem, failure, note), the last thread and `isWaiting`. `fail(_:)` adds the error of a failed request as a failure. A follow-up uses the last thread. `needsChangeWarning` is `true` before the first message. `replyCount` counts the answers and the problems.
 
 ### App
 
 - `AppState+AI` sends each request through `run`, so the token, the refresh and the errors are the same as for the GraphQL API. `mcpClient` is one `RailwayMCPClient`, which the two windows share.
 - `ExplainFailureView` loads the diagnosis when it opens, and keeps it while the view stays.
 - The conversations are in `AppState.agentConversations`, one for each `AgentScope` (project, environment and service), in memory only. The request of a conversation runs in a task of `AppState` (`agentTasks`), so it continues when the screen or the window closes, and the two windows show the same conversation. **Stop waiting** cancels the request in Topway only: the agent can continue on Railway.
+- A failed request adds a failure to its conversation, so the user sees the error when the screen opens again, and no other screen shows it. Only a rejected token stays in the shared `errorMessage`, so each screen offers **Sign in again**.
 - The agent can change the variables and deploy. When the `replyCount` of the selected environment increases, `ServiceView` loads the variables and the deployments again, also while Ask Railway shows. The settings and the domains load each time they open.
 - `endAgentConversations()` cancels the requests and removes the conversations on a sign-out, a new sign-in and when Railway AI is turned off.
 

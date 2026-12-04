@@ -52,10 +52,17 @@ struct AskRailwayView: View {
         }
         // The answer shows away from the message field, so VoiceOver must say it.
         .onChange(of: conversation.entries.last?.id) {
-            guard appearsActive, let entry = conversation.entries.last,
-                entry.role == .answer || entry.role == .problem
-            else { return }
-            AccessibilityNotification.Announcement("Railway's agent answered.").post()
+            guard appearsActive, let entry = conversation.entries.last else { return }
+            switch entry.role {
+            case .answer, .problem:
+                AccessibilityNotification.Announcement("Railway's agent answered.").post()
+            case .failure:
+                AccessibilityNotification.Announcement(
+                    "No answer from Railway's agent. \(entry.text)"
+                ).post()
+            case .question, .note:
+                break
+            }
         }
     }
 

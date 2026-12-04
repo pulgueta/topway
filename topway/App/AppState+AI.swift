@@ -41,7 +41,18 @@ extension AppState {
             // A stop, a new conversation or the end of the session already ended the request.
             guard !Task.isCancelled else { return }
             agentTasks[scope] = nil
-            agentConversations[scope]?.receive(reply)
+            if let reply {
+                agentConversations[scope]?.receive(reply)
+            } else {
+                // The conversation keeps the error, so it shows when the user comes back to it,
+                // and not on another screen. A rejected token stays shared: each screen must
+                // offer Sign in again.
+                agentConversations[scope]?.fail(
+                    errorMessage ?? "The request stopped before Railway's agent answered.")
+                if !isTokenRejected {
+                    errorMessage = nil
+                }
+            }
         }
     }
 

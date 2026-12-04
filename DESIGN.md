@@ -216,14 +216,14 @@ These are accepted tradeoffs:
 - Below the top bar: the project and the environment, and a note that stays: "Railway's agent can change your project. It acts as you." with an orange warning symbol.
 - Before the first message of each conversation, `GlassConfirmationDialog` (medium harm) asks **Send to Railway's agent?**: "Railway's agent can change your project. It can add or remove services, change variables, deploy and open pull requests. It acts as you." The dialog names the environment, with the red production label. Topway does not try to block a change.
 - The message field is above the bottom bar: "Ask a question or describe a task". Command-Return sends. Bottom bar: **New conversation** and **Send** (prominent). While the agent works, **Send** changes to **Stop waiting**, the field is off, and the list ends with a progress indicator and "Railway's agent is working. An answer can take up to 4 minutes."
-- Each entry starts with **You** or **Railway's agent**. A tool error starts with "Railway's agent did not complete the task", with an orange warning symbol. After **Stop waiting**, a note says "You stopped waiting. Railway's agent can continue the task on Railway."
+- Each entry starts with **You** or **Railway's agent**. A tool error starts with "Railway's agent did not complete the task", with an orange warning symbol. A failed request, for example with no connection, starts with "No answer from Railway's agent", with the error and a red warning symbol. The conversation keeps it. After **Stop waiting**, a note says "You stopped waiting. Railway's agent can continue the task on Railway."
 - With no messages, the content is a `ContentUnavailableView`: **Ask about** and the service name.
 - The request continues when the screen or the window closes. A follow-up continues the same Railway thread. **New conversation** starts a new thread, and the warning shows again.
 
 ### Accessibility of Railway AI
 
 - **Explain this failure** reads "Explain this failure" and the status and date of the deployment. Voice Control accepts "Explain this failure".
-- VoiceOver says "Railway sent the diagnosis." or "Railway has no diagnosis for this deployment yet." when the result shows, and "Railway's agent answered." for each answer, only while the window is active.
+- VoiceOver says "Railway sent the diagnosis." or "Railway has no diagnosis for this deployment yet." when the result shows, and "Railway's agent answered." for each answer, or "No answer from Railway's agent." and the error for a failed request, only while the window is active.
 - Each entry is one VoiceOver item: who wrote it, then the text.
 
 ## Topway window

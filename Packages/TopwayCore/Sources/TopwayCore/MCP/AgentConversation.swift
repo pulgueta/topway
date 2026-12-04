@@ -6,6 +6,9 @@ public struct AgentConversation: Equatable, Sendable {
         case answer
         /// The agent answered that its tool failed.
         case problem
+        /// The request failed before an answer, for example with no connection. The text is
+        /// the error.
+        case failure
         /// A note of Topway, for example after the user stopped waiting.
         case note
     }
@@ -43,17 +46,23 @@ public struct AgentConversation: Equatable, Sendable {
         return AgentRequest(scope: scope, message: message, threadId: threadId)
     }
 
-    /// Adds the answer. `nil` is a failed request: the wait ends with no answer, and the app
-    /// shows the error. An answer after a stop changes nothing.
-    public mutating func receive(_ reply: AgentReply?) {
+    /// Adds the answer. An answer after a stop changes nothing.
+    public mutating func receive(_ reply: AgentReply) {
         guard isWaiting else { return }
         isWaiting = false
-        guard let reply else { return }
         if let replyThread = reply.threadId {
             threadId = replyThread
         }
         let text = reply.text.isEmpty ? "Railway's agent sent no text." : reply.text
         append(reply.isError ? .problem : .answer, text)
+    }
+
+    /// Ends the wait with the error of a failed request. The conversation keeps it, so the user
+    /// sees it also after the screen closes. A failure after a stop changes nothing.
+    public mutating func fail(_ message: String) {
+        guard isWaiting else { return }
+        isWaiting = false
+        append(.failure, message)
     }
 
     /// Ends the wait. Topway stops the request, but Railway's agent can continue.

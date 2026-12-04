@@ -73,24 +73,29 @@ struct AgentConversationTests {
         #expect(conversation.entries.last?.text == "Railway's agent sent no text.")
     }
 
-    @Test("A failed request ends the wait and adds no answer")
+    @Test("A failed request ends the wait and keeps the error in the conversation")
     func failedRequest() {
         var conversation = AgentConversation()
         _ = conversation.ask("Hello", in: scope)
+        conversation.receive(AgentReply(text: "A", threadId: "t1", isError: false))
+        _ = conversation.ask("Again", in: scope)
 
-        conversation.receive(nil)
+        conversation.fail("The request timed out.")
 
         #expect(!conversation.isWaiting)
-        #expect(conversation.entries.map(\.role) == [.question])
+        #expect(conversation.entries.map(\.role) == [.question, .answer, .question, .failure])
+        #expect(conversation.entries.last?.text == "The request timed out.")
+        #expect(conversation.ask("Next", in: scope).threadId == "t1")
     }
 
-    @Test("Stop ends the wait with a note, and a late answer changes nothing")
+    @Test("Stop ends the wait with a note, and a late answer or failure changes nothing")
     func stop() {
         var conversation = AgentConversation()
         _ = conversation.ask("Hello", in: scope)
 
         conversation.stop()
         conversation.receive(AgentReply(text: "Late", threadId: "t9", isError: false))
+        conversation.fail("Late failure")
 
         #expect(!conversation.isWaiting)
         #expect(conversation.entries.map(\.role) == [.question, .note])
@@ -120,7 +125,7 @@ struct AgentConversationTests {
         _ = conversation.ask("Two", in: scope)
         conversation.receive(AgentReply(text: "Not permitted", threadId: nil, isError: true))
         _ = conversation.ask("Three", in: scope)
-        conversation.receive(nil)
+        conversation.fail("No connection")
         _ = conversation.ask("Four", in: scope)
         conversation.stop()
 
