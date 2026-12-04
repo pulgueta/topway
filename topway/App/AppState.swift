@@ -131,9 +131,20 @@ class AppState {
         }
     }
 
+    /// The user agreed to Railway AI: "Explain this failure" and "Ask Railway". Off by
+    /// default. While it is off, Topway sends nothing to the Railway MCP server.
+    var isAIEnabled: Bool = UserDefaults.standard.bool(forKey: "aiEnabled") {
+        didSet { UserDefaults.standard.set(isAIEnabled, forKey: "aiEnabled") }
+    }
+
     // MARK: - Private Properties
 
     private let dataSource: any RailwayDataSource = RailwayClient()
+    /// Sends the requests of Railway AI. A session of the MCP server belongs to the token
+    /// that opened it, so a new sign-in opens a new session.
+    let mcpClient = RailwayMCPClient(
+        clientVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
+            as? String ?? "0")
     private var refreshTask: Task<Void, Never>?
     /// The action of the confirmation dialog while it runs.
     private var confirmationTask: Task<Void, Never>?

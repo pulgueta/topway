@@ -26,6 +26,18 @@ struct DeploymentTests {
     }
 
     @Test(
+        "Only a failed or crashed deployment has a failure to explain",
+        arguments: [
+            ("FAILED", true), ("CRASHED", true), ("failed", true), ("SUCCESS", false),
+            ("BUILDING", false), ("REMOVED", false), ("SLEEPING", false), ("SKIPPED", false),
+        ])
+    func canExplainFailure(status: String, expected: Bool) throws {
+        let deployment = try makeDeployment(status: status, createdAt: "2026-01-15T10:00:00Z")
+
+        #expect(deployment.canExplainFailure == expected)
+    }
+
+    @Test(
         "The logs screen opens on Build for a build, a wait before deploy, or a failure",
         arguments: [
             ("BUILDING", LogKind.build), ("QUEUED", .build), ("WAITING", .build),

@@ -84,6 +84,21 @@ struct ServiceView: View {
                     }
                 )
                 .transition(.screen(reduceMotion: reduceMotion))
+            case .explainFailure(let deployment):
+                ExplainFailureView(
+                    service: service,
+                    projectId: project.id,
+                    deployment: deployment,
+                    onDismiss: {
+                        appState.clearError()
+                        show(.overview)
+                    },
+                    onViewLogs: {
+                        appState.clearError()
+                        show(.logs(deployment))
+                    }
+                )
+                .transition(.screen(reduceMotion: reduceMotion))
             case .settings:
                 ServiceSettingsView(
                     service: service,
@@ -197,6 +212,10 @@ struct ServiceView: View {
                             onViewLogs: { deployment in
                                 appState.clearError()
                                 show(.logs(deployment))
+                            },
+                            onExplain: { deployment in
+                                appState.clearError()
+                                show(.explainFailure(deployment))
                             }
                         )
                         // The deployments of the earlier environment must not show for the new one.
