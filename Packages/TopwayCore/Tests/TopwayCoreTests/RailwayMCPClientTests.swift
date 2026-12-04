@@ -114,7 +114,8 @@ struct RailwayMCPClientTests {
         _ = try await diagnose(with: client, token: "two")
 
         let requests = server.requests
-        #expect(requests.map(\.rpcMethod).filter { $0 == "initialize" }.count == 2)
+        let initializeCount = requests.filter { $0.rpcMethod == "initialize" }.count
+        #expect(initializeCount == 2)
         #expect(requests[3].authorization == "Bearer two")
         #expect(requests[3].mcpSessionID == nil)
         #expect(requests.last?.mcpSessionID == "s2")
