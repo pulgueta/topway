@@ -40,7 +40,10 @@ struct AskRailwayView: View {
             if appState.isAIEnabled {
                 if let error = appState.errorMessage {
                     ErrorBanner(
-                        message: error, onDismiss: { appState.clearError() },
+                        // A failed Sign in again shows with the rejected-token message.
+                        message: [error, appState.signInAgainError].compactMap { $0 }
+                            .joined(separator: " "),
+                        onDismiss: { appState.clearError() },
                         recoveryActions: appState.isTokenRejected ? appState.recoveryActions : [])
                 }
                 messageField
