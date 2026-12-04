@@ -87,7 +87,7 @@ Topway works with VoiceOver, Voice Control, the keyboard, the dark appearance, I
 
 Topway collects no data and sends no crash reports, so your reports help.
 
-In Topway, select **Settings > Help**, then **Report a problem** or **Report a crash**. Topway opens a GitHub issue form in your browser, with the Topway version, the macOS version, the Mac model, the architecture and the data mode filled in. Nothing goes to GitHub until you send the form.
+In Topway, select **Settings > Help**, then **Report a problem** or **Report a crash**. Topway opens a GitHub issue form in your browser, with the Topway version, the macOS version, the Mac model, the architecture and your sign-in state filled in. Nothing goes to GitHub until you send the form.
 
 You can also [open a new issue](https://github.com/pulgueta/topway/issues/new/choose) and select **Crash report**, **Bug report** or **Feature request**.
 
