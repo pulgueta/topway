@@ -116,13 +116,14 @@ struct ExplainFailureView: View {
                 .buttonStyle(.glass)
                 .help("Show the build log and the deploy log of this deployment.")
 
-            if appState.isAIEnabled {
+            if !appState.isAIEnabled {
+                TurnOnAIButton()
+            } else if !appState.isTokenRejected {
+                // A rejected token fails again on each retry, so only Sign in again shows.
                 Button("Refresh", systemImage: "arrow.clockwise") { refresh() }
                     .buttonStyle(.glass)
                     .disabled(isLoading)
                     .help("Ask Railway for the diagnosis again.")
-            } else {
-                TurnOnAIButton()
             }
         }
     }
