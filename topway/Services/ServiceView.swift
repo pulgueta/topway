@@ -158,6 +158,15 @@ struct ServiceView: View {
             Task { await loadVariables() }
             deploymentsVersion += 1
         }
+        // The project reload after an answer of Railway's agent waits while Ask Railway shows,
+        // so a removed environment or service does not close the answer.
+        .onChange(of: destination) { oldDestination, newDestination in
+            if newDestination == .askRailway {
+                appState.agentScreenOpened(in: windowKind)
+            } else if oldDestination == .askRailway {
+                appState.agentScreenClosed(in: windowKind)
+            }
+        }
         // A reload can remove the selected environment, for example after a delete.
         .onChange(of: environments.map(\.id)) { _, ids in
             selectAvailableEnvironment(in: ids)

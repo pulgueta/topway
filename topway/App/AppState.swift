@@ -148,6 +148,8 @@ class AppState {
     /// The request of each conversation while it waits for an answer. It runs in `AppState`,
     /// so it continues when the screen or the window closes.
     @ObservationIgnored var agentTasks: [AgentScope: Task<Void, Never>] = [:]
+    /// The project reload after an answer. It waits while an Ask Railway screen is open.
+    @ObservationIgnored var agentProjectReload = PendingProjectReload<WindowKind>()
 
     // MARK: - Private Properties
 

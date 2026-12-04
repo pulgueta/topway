@@ -51,6 +51,10 @@ struct TopwayWindow: View {
         .onChange(of: appState.projects) {
             selection = WindowSelection.reconciled(selection, projects: appState.projects)
         }
+        // A new selection removes the service screen, and with it an open Ask Railway screen.
+        .onChange(of: selection) {
+            appState.agentScreenClosed(in: .topway)
+        }
         // The selection and a pending confirmation belong to the earlier workspace or sign-in.
         // The usage of the earlier workspace must not stay on the screen.
         .onChange(of: appState.workspaceId) {

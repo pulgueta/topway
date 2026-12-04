@@ -48,9 +48,14 @@ extension AppState {
             if let reply {
                 agentConversations[scope]?.receive(reply)
                 // The agent can add or remove services and environments. The sidebar and the
-                // environment picker read the projects, so load them again. A failed request
-                // does not load: it would send a rejected token again.
-                await loadProjects(keepingError: true)
+                // environment picker read the projects, so load them again. The agent can also
+                // remove the environment or the service of an open Ask Railway screen, and the
+                // reload then closes the screen with the answer. So the reload waits until no
+                // Ask Railway screen is open. A failed request does not load: it would send a
+                // rejected token again.
+                if agentProjectReload.answerArrived(), !isTokenRejected {
+                    await loadProjects(keepingError: true)
+                }
             } else {
                 // The conversation keeps the error, so it shows when the user comes back to it,
                 // and not on another screen. A rejected token stays shared: each screen must
@@ -63,6 +68,21 @@ extension AppState {
             }
         }
         return true
+    }
+
+    /// An Ask Railway screen opened in the window. The project reload after an answer waits
+    /// until the screen closes.
+    func agentScreenOpened(in window: WindowKind) {
+        agentProjectReload.screenOpened(in: window)
+    }
+
+    /// The user left the Ask Railway screen of the window, or the window shows another service.
+    /// A closed menu bar window keeps its screen, so closing the window does not count. When no
+    /// Ask Railway screen stays open, the reload that waits runs.
+    func agentScreenClosed(in window: WindowKind) {
+        guard agentProjectReload.screenClosed(in: window), isConfigured, !isTokenRejected
+        else { return }
+        Task { await loadProjects(keepingError: true) }
     }
 
     /// Stops the wait for an answer. Railway's agent can continue the task on Railway.
