@@ -64,7 +64,7 @@ Projects (start screen with no sign-in; workspace list after a sign-in with seve
 ## Action rules
 
 1. Each action has a text label. Do not show an action only on hover or only on keyboard focus.
-2. Only two icon-only buttons are permitted: back and close. They must have an accessibility label and a `.help` text. At this time, only the close button of `ErrorBanner` has no text.
+2. Only two icon-only buttons are permitted: back and close. They must have an accessibility label and a `.help` text. At this time, only the close button of `ErrorBanner` has no text. `ErrorBanner` hides it while it shows **Sign in again**, so a rejected sign-in stays until the user signs in again.
 3. Put the actions of a screen in the bottom bar. At most one is prominent (`.glassProminent`): the action that the user does most.
 4. Put the actions of a row in the row, as small bordered buttons.
 5. Use a menu only for the rare actions of one item, with the text label **Manage**. The primary action is also visible outside the menu. See [Pull-down buttons](https://developer.apple.com/design/human-interface-guidelines/pull-down-buttons).

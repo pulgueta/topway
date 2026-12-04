@@ -59,10 +59,14 @@ struct ErrorBanner: View {
                     .buttonStyle(.borderless)
             }
 
-            Button("Close message", systemImage: "xmark") { onDismiss() }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .help("Close this message")
+            // A rejected sign-in stays until the user signs in again. Closing the message
+            // would clear the rejected state and let new requests use the rejected token.
+            if !recoveryActions.contains(.signIn) {
+                Button("Close message", systemImage: "xmark") { onDismiss() }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .help("Close this message")
+            }
         }
     }
 }
