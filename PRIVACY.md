@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last update: 2026-12-02
+Last update: 2026-12-03
 
 Topway is a macOS menu bar app for Railway. **Topway collects no data.**
 
@@ -22,16 +22,17 @@ This policy is for the two builds of Topway: the Mac App Store build, and the di
 | The ID of the selected workspace | The app settings (`UserDefaults`) | **Settings > Account > Sign out…** |
 | Your settings: auto-refresh, alerts and muted projects | The app settings (`UserDefaults`) | Delete the app and its data. |
 | A record that the welcome window showed one time | The app settings (`UserDefaults`) | Delete the app and its data. |
+| Your choice for Railway AI: on or off | The app settings (`UserDefaults`) | **Settings > Railway AI**, or delete the app and its data. |
 | The health for the widget: the overall health, the number of services, the names of the failing services and of their projects, the name of the workspace, and the time of the last load | The App Group container of Topway (`7QNFW3929Z.com.pulgueta.topway`) on your Mac. Topway and its widget share it. | **Settings > Account > Sign out…** |
 | Direct build only: your update choices and the time of the last update check | The app settings (`UserDefaults`) | Delete the app and its data. |
 
-Your name, your email, the names of your workspaces, and your projects, services, variables, deployments and logs stay in memory. Topway does not write them to disk, with one exception: the health for the widget in the table above. It has names only, and no token, no ID and no variable.
+Your name, your email, the names of your workspaces, your projects, services, variables, deployments and logs, and your Railway AI questions and answers stay in memory. Topway does not write them to disk, with one exception: the health for the widget in the table above. It has names only, and no token, no ID and no variable.
 
 An earlier build of Topway kept a Railway API token in the Keychain. Topway removes that token at launch and does not use it.
 
 ## Where Topway sends data
 
-The App Store build connects only to the Railway API (`backboard.railway.com`), through HTTPS and secure WebSockets. The direct build connects to the same API, and also to the hosts in [Updates of the direct build](#updates-of-the-direct-build). The widget connects to nothing: it reads only the health on your Mac, and it sends nothing.
+The App Store build connects only to Railway: the Railway API (`backboard.railway.com`), through HTTPS and secure WebSockets, and, when you turn on Railway AI, the Railway MCP server (`mcp.railway.com`), through HTTPS. The direct build connects to the same API, and also to the hosts in [Updates of the direct build](#updates-of-the-direct-build). The widget connects to nothing: it reads only the health on your Mac, and it sends nothing.
 
 ### Sign in with Railway
 
@@ -50,6 +51,18 @@ The App Store build connects only to the Railway API (`backboard.railway.com`), 
 - **Open status page** in the banner opens the Railway status page (`status.railway.com`) in your browser. Topway itself sends nothing to that page.
 
 The [Railway privacy policy](https://railway.com/legal/privacy) applies to the data that Railway keeps.
+
+### Railway AI
+
+Railway AI has two features: **Explain this failure** on a failed deployment, and **Ask Railway** on a service. Both use the Railway MCP server (`mcp.railway.com`). **Railway AI is off until you agree.** The first time that you open one of the features, Topway tells you what it sends, and sends nothing until you select **Turn on Railway AI**.
+
+- **Explain this failure** sends the ID of the project and the ID of the deployment. Railway sends back the diagnosis that it made for the failure. This request reads only.
+- **Ask Railway** sends your message and the IDs of the project, the environment and the service. A follow-up message also sends the ID of the conversation that Railway gave.
+- Each request contains the access token of your sign-in, as the requests to the Railway API do. The first request of a session also contains the name and the version of Topway, as the MCP protocol requires.
+- Only Railway gets this data. Railway processes it under its own terms and the [Railway privacy policy](https://railway.com/legal/privacy). To answer, Railway AI reads your project, for example its settings, logs and metrics. Topway collects no data.
+- **Ask Railway can change your Railway resources.** The Railway agent acts as you. It can create, change and remove services, volumes, buckets and webhooks, set variables, restart services, deploy its changes, and open pull requests on the linked repository. Before the first message of each conversation, Topway shows a warning, and you must select **Send**. Do not put passwords, API keys or other secrets in a message.
+- Topway keeps your questions and the answers in memory only. It does not write them to disk and does not log them. A sign-out, a new sign-in and **New conversation** remove them. When you turn off Railway AI, Topway also removes them.
+- To stop, turn off **Settings > Railway AI**. Topway then sends nothing to the MCP server. **Stop waiting** stops only the wait in Topway: the Railway agent can continue the task on Railway. Railway keeps the data that it got under its own terms.
 
 ### Updates of the direct build
 
