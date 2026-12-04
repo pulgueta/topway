@@ -34,6 +34,17 @@ struct ExplainFailureView: View {
             ScreenHeader(title: "Diagnosis", backTitle: "Deployments", onBack: { onDismiss() })
             infoView
         } bottom: {
+            // A request of the other window can fail, for example with a rejected token, while
+            // the diagnosis shows. The diagnosis stays, and the banner gives Sign in again.
+            // Without a diagnosis, `ErrorStateView` shows the error.
+            if appState.isAIEnabled, diagnosis != nil, let error = appState.errorMessage {
+                ErrorBanner(
+                    // A failed Sign in again shows with the rejected-token message.
+                    message: [error, appState.signInAgainError].compactMap { $0 }
+                        .joined(separator: " "),
+                    onDismiss: { appState.clearError() },
+                    recoveryActions: appState.isTokenRejected ? appState.recoveryActions : [])
+            }
             footer
         }
         .task(id: LoadID(isAIEnabled: appState.isAIEnabled, attempt: attempt)) {

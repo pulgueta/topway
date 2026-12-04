@@ -210,6 +210,7 @@ These are accepted tradeoffs:
 - The text of Railway shows with its inline Markdown, and the user can select it. Below it: "Railway AI wrote this text. Check it before you change your project." The bottom bar status is "From Railway AI".
 - With no diagnosis: **No diagnosis yet**, "Railway has no diagnosis for this deployment yet. View the logs to find the cause, or try again later.", and the text of Railway when it sent one.
 - A failed request shows `ErrorStateView` with **The diagnosis did not load**. A rejected token shows **Sign in again**, as on other screens.
+- When an error comes while the diagnosis shows, for example a rejected token from a request of the other window, the diagnosis stays, and `ErrorBanner` shows the error. With a rejected token, the banner has **Sign in again**, and **Refresh** is hidden.
 
 ### Ask Railway
 
