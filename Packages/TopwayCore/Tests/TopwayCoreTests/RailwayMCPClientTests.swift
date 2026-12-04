@@ -344,4 +344,74 @@ struct RailwayMCPClientTests {
                 == #"{"arguments":{"environmentId":"e1","message":"And now?","projectId":"p1","#
                 + #""threadId":"t1"},"name":"railway-agent"}"#)
     }
+
+    @Test(
+        "A JSON body with another ID or with a method is not the response",
+        arguments: [
+            #"{"jsonrpc":"2.0","id":7,"result":{"content":[],"isError":false}}"#,
+            #"{"jsonrpc":"2.0","id":2,"method":"ping","result":{"content":[]}}"#,
+        ])
+    func jsonBodyForAnotherRequest(body: String) async throws {
+        let server = StubServer(
+            MCPReply.initialize(), MCPReply.initialized, MCPReply.reply(body, events: false))
+
+        let error = try #require(
+            await #expect(throws: RailwayError.self) {
+                _ = try await diagnose(with: RailwayMCPClient(session: server.session))
+            })
+
+        guard case .unknown = error else {
+            Issue.record("Unexpected error: \(error)")
+            return
+        }
+    }
+
+    @Test("A JSON body with the ID of the request as text is the response")
+    func jsonBodyWithTextID() async throws {
+        let server = StubServer(
+            MCPReply.initialize(), MCPReply.initialized,
+            MCPReply.reply(
+                #"{"jsonrpc":"2.0","id":"2","result":{"content":[{"type":"text","text":"Fix"}]}}"#,
+                events: false))
+
+        let diagnosis = try await diagnose(with: RailwayMCPClient(session: server.session))
+
+        #expect(diagnosis == .available("Fix"))
+    }
+
+    @Test("A session that ends during the handshake opens again one time")
+    func sessionEndsInHandshake() async throws {
+        let server = StubServer(
+            MCPReply.initialize(), StubReply(status: 404, body: ""),
+            MCPReply.initialize(id: 2, sessionID: "s2"), MCPReply.initialized,
+            MCPReply.tool(id: 3, text: "After reopen"))
+
+        let diagnosis = try await diagnose(with: RailwayMCPClient(session: server.session))
+
+        #expect(diagnosis == .available("After reopen"))
+        #expect(
+            server.requests.map(\.rpcMethod) == [
+                "initialize", "notifications/initialized",
+                "initialize", "notifications/initialized", "tools/call",
+            ])
+        #expect(server.requests.last?.mcpSessionID == "s2")
+    }
+
+    @Test("A handshake that ends its session two times is a Railway error")
+    func sessionEndsInHandshakeTwice() async throws {
+        let server = StubServer(
+            MCPReply.initialize(), StubReply(status: 404, body: ""),
+            MCPReply.initialize(id: 2, sessionID: "s2"), StubReply(status: 404, body: ""))
+
+        let error = try #require(
+            await #expect(throws: RailwayError.self) {
+                _ = try await diagnose(with: RailwayMCPClient(session: server.session))
+            })
+
+        guard case .httpStatus(404, _) = error else {
+            Issue.record("Unexpected error: \(error)")
+            return
+        }
+        #expect(server.requests.count == 4)
+    }
 }

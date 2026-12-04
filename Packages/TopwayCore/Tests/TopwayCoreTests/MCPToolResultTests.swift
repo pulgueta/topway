@@ -90,6 +90,20 @@ struct AgentReplyTests {
         #expect(AgentReply(result).threadId == threadId)
     }
 
+    @Test(
+        "A line with a placeholder in place of a thread gives no thread",
+        arguments: [
+            "threadId: none", #"Done. "threadId":null"#, "Thread ID: NULL",
+            "threadId = undefined", "**threadId**: nil",
+        ])
+    func placeholderThread(text: String) throws {
+        let json = try JSONEncoder().encode(["type": "text", "text": text])
+        let result = try toolResult(
+            #"{"content":[\#(String(decoding: json, as: UTF8.self))]}"#)
+
+        #expect(AgentReply(result).threadId == nil)
+    }
+
     @Test("A reply with no thread has no thread")
     func noThread() throws {
         let result = try toolResult(

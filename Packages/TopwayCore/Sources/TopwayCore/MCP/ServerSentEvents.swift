@@ -16,6 +16,12 @@ enum ServerSentEvents {
             eventType = ""
         }
 
+        // One byte order mark can start the stream. A mark in the data stays.
+        var text = Substring(text)
+        if text.unicodeScalars.first == "\u{FEFF}" {
+            text = Substring(text.unicodeScalars.dropFirst())
+        }
+
         // A line ends with CRLF, CR or LF. Swift keeps "\r\n" as one character. Other line
         // separators can be in the JSON text of the data.
         let lines = text.split(omittingEmptySubsequences: false) {

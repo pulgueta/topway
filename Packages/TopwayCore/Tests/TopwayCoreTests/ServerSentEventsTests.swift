@@ -57,4 +57,11 @@ struct ServerSentEventsTests {
                 " two spaces", "none",
             ])
     }
+
+    @Test("One byte order mark at the start is removed, and a mark in the data stays")
+    func byteOrderMark() {
+        let text = "\u{FEFF}data: first\n\ndata: a\u{FEFF}b\n\n"
+
+        #expect(ServerSentEvents.messages(in: text) == ["first", "a\u{FEFF}b"])
+    }
 }

@@ -43,12 +43,19 @@ public actor RailwayMCPClient {
         let params = JSONValue.object(["name": .string(name), "arguments": .object(arguments)])
         var hasOpenedAgain = false
         while true {
-            let current = try await openSession(token: token)
+            // The handshake is in the retry too: the server can end the new session before
+            // `notifications/initialized`. `SessionEnded` never leaves this function.
             do {
-                return try await send(
-                    "tools/call", params: params, in: current, token: token, timeout: timeout)
+                let current = try await openSession(token: token)
+                do {
+                    return try await send(
+                        "tools/call", params: params, in: current, token: token,
+                        timeout: timeout)
+                } catch let ended as SessionEnded {
+                    forget(current)
+                    throw ended
+                }
             } catch let ended as SessionEnded {
-                forget(current)
                 guard !hasOpenedAgain else { throw ended.error }
                 hasOpenedAgain = true
             }

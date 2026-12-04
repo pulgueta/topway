@@ -136,19 +136,21 @@ Railway AI uses two tools of the Railway MCP server, with the access token of Si
 | Answer | Result |
 |---|---|
 | 401 | `RailwayError.unauthorized`. `AppState.withAccessToken` refreshes the token and calls one more time. A second 401 gives the rejected-token state, with **Sign in again**. |
-| 404, or 400 with a message about the session, in a session | The session opens again one time, then the call goes again. A second time gives `RailwayError.httpStatus`. |
+| 404, or 400 with a message about the session, in a session | The session opens again one time, then the call goes again. This is also true during the handshake (`notifications/initialized`). A second time gives `RailwayError.httpStatus`. |
 | 429 | `RailwayError.rateLimited`, with `Retry-After`. |
 | A JSON-RPC error | `RailwayError.graphQLError` with the message: "Railway sent an error: …". |
+| No response with the ID of the request, in a JSON body or in the event stream | `RailwayError.unknown`. A message with a `method` is not a response. |
 | A tool result with `isError` | A result, not an error. The screen shows the text of Railway. |
 
 - A session belongs to the token that opened it (`MCPSession`). A refreshed token or the token of another account opens a new session, so a session never crosses accounts. The server did not run a request that it refused, so a retry cannot repeat an action of the agent.
 - Timeouts (the seconds that a request can wait for data): 30 for the handshake, 60 for a diagnosis, and 300 for the agent, because the agent works for up to 4 minutes before it answers.
+- The event stream can start with one byte order mark (U+FEFF). `ServerSentEvents` removes it.
 - Topway never logs a token, a question, an answer or an ID.
 
 ### Results
 
 - `DeploymentDiagnosis`: `available(text)`, or `unavailable(message:)` for a tool error or no text. Railway makes a diagnosis when a deployment fails, so it can be missing for a short time or for a crash. The screen then tells the user to read the logs.
-- `AgentReply`: the text, `isError` and `threadId`. When the agent works for more than 4 minutes, it answers early with a thread. The format of the thread is not documented, so `AgentReply` reads it from `structuredContent.threadId`, then from text that is a JSON object, then from a line such as "threadId: abc".
+- `AgentReply`: the text, `isError` and `threadId`. When the agent works for more than 4 minutes, it answers early with a thread. The format of the thread is not documented, so `AgentReply` reads it from `structuredContent.threadId`, then from text that is a JSON object, then from a line such as "threadId: abc". A line with "null", "none", "nil" or "undefined" gives no thread.
 - `AgentConversation` keeps the entries (question, answer, problem, failure, note), the last thread and `isWaiting`. `fail(_:)` adds the error of a failed request as a failure. `Entry.announcement` is the VoiceOver text of an answer, a problem or a failure. A follow-up uses the last thread. `needsChangeWarning` is `true` before the first message. `replyCount` counts the answers and the problems.
 
 ### App

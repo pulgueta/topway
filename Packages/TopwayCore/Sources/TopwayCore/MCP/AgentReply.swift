@@ -37,9 +37,13 @@ public struct AgentReply: Equatable, Sendable {
         return threadId(in: value)
     }
 
+    /// Words that say that there is no thread. They are not a thread.
+    private static let placeholders: Set<String> = ["null", "none", "nil", "undefined"]
+
     /// For example "threadId: abc-123", "Thread ID: `abc`" or "**threadId**: abc".
     private static func threadId(inText text: String) -> String? {
         let pattern = /(?i)thread[ _-]?id[*`"']*\s*[:=]\s*[*`"']*([A-Za-z0-9_-]+)/
-        return text.firstMatch(of: pattern).map { String($0.output.1) }
+        return text.matches(of: pattern).lazy.map { String($0.output.1) }
+            .first { !placeholders.contains($0.lowercased()) }
     }
 }

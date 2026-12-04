@@ -10,12 +10,15 @@ enum MCPResponseBody {
         to requestID: Int, in body: Data, contentType: String?
     ) throws -> JSONRPCResponse<Result> {
         let decoder = JSONDecoder()
-        guard contentType?.lowercased().hasPrefix("text/event-stream") == true else {
-            return try decoder.decode(JSONRPCResponse<Result>.self, from: body)
-        }
+        let messages =
+            contentType?.lowercased().hasPrefix("text/event-stream") == true
+            ? ServerSentEvents.messages(in: String(decoding: body, as: UTF8.self)).map {
+                Data($0.utf8)
+            }
+            : [body]
 
-        for message in ServerSentEvents.messages(in: String(decoding: body, as: UTF8.self)) {
-            let data = Data(message.utf8)
+        // A JSON body also must have the ID of the request, as an event does.
+        for data in messages {
             guard let envelope = try? decoder.decode(JSONRPCEnvelope.self, from: data),
                 envelope.isResponse(to: requestID)
             else { continue }
